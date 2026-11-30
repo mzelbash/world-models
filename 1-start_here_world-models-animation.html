@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Models: Step-by-Step Reveal</title>
+<style>
+  :root{
+    --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --navy:#002147; --gold:#FFCC00;
+    --scale:1.15; /* overall size of the diagram: raise or lower to taste */
+    --cs-bg:#eef3fc; --cs-bd:#c7d6f2;
+    --act-bg:#ecf7ef; --act-bd:#c3e6cf;
+    --wm-bg:#f4eefb; --wm-bd:#dcc9f2;
+    --pn-bg:#eaf1fc; --pn-bd:#c7d9f2;
+    --po-bg:#fdf6e6; --po-bd:#f0ddb0;
+    --teal:#12988a; --blue:#2f6df0; --purple:#7c4dcc;
+    --key-bg:#fef8ea; --key-bd:#f0dca0; --key-ink:#c98700;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    color:var(--ink); background:#fbfbfd;
+    display:flex; flex-direction:column; min-height:100%;
+  }
+
+  /* ---------- Header ---------- */
+  header{padding:26px 34px 6px; zoom:var(--scale)}
+  header h1{margin:0; font-size:34px; font-weight:800; letter-spacing:-.5px}
+  header p{margin:6px 0 0; font-size:17px; color:var(--muted)}
+
+  /* ---------- Stage ---------- */
+  .stage{
+    flex:1; padding:14px 34px 26px; overflow-x:auto; zoom:var(--scale);
+    max-width:1320px; width:100%; margin:0 auto;
+  }
+
+  /* Reveal mechanics: elements hold their space; only visibility changes */
+  .reveal{opacity:0; transform:translateY(10px);
+    transition:opacity .5s ease, transform .5s ease}
+  .reveal.on{opacity:1; transform:none}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{transition:none; transform:none}
+  }
+
+  /* ---------- Pipeline ---------- */
+  .pipe{display:flex; align-items:stretch; gap:10px; min-width:1120px}
+  .node{
+    border:2px solid; border-radius:12px; background:#fff;
+    padding:14px 16px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .node .lab{font-weight:700; font-size:16px}
+  .node .sub{font-size:12.5px; color:#4b5563; margin-top:3px; line-height:1.35}
+  .node .var{font-size:14px; color:#374151; margin-top:2px}
+  .cs{background:var(--cs-bg); border-color:var(--cs-bd); flex:1.1}
+  .act{background:var(--act-bg); border-color:var(--act-bd); flex:1.1}
+  .wm{background:var(--wm-bg); border-color:var(--wm-bd); flex:1.9;
+      display:flex; flex-direction:row; align-items:center; gap:12px}
+  .wm .txt .lab{font-size:16px}
+  .pn{background:var(--pn-bg); border-color:var(--pn-bd); flex:1.15}
+  .po{background:var(--po-bg); border-color:var(--po-bd); flex:1.15}
+  .op{display:flex; align-items:center; justify-content:center;
+      font-size:26px; color:#374151; min-width:20px; font-weight:600}
+  .globe{flex:0 0 auto}
+
+  /* ---------- Branches + input cards ---------- */
+  .branch{display:flex; gap:12px; min-width:1120px; margin-top:10px; position:relative}
+  .branch .bcol{flex:1; max-width:220px; position:relative;
+    display:flex; flex-direction:column; align-items:center}
+  /* horizontal manifold: each column links to the next one's center */
+  .branch .bcol:not(:last-child)::before{content:""; position:absolute;
+    top:0; left:50%; width:calc(100% + 12px); border-top:1.5px dashed #9aa2af}
+  /* trunk dropping from the current state box */
+  .branch .bcol:first-child::after{content:""; position:absolute;
+    left:50%; top:-11px; height:11px; border-left:1.5px dashed #9aa2af}
+  .branch .bstem{width:0; height:22px; border-left:1.5px dashed #9aa2af}
+  .branch .barr{width:0; height:0; margin-top:-1px;
+    border-left:5px solid transparent; border-right:5px solid transparent;
+    border-top:7px solid #9aa2af}
+  .cards{display:flex; gap:12px; min-width:1120px; margin-top:2px}
+  .card{
+    flex:1; border:1.5px solid var(--line); border-radius:12px; background:#fff;
+    padding:12px 12px 14px; text-align:center; max-width:220px;
+  }
+  .card .ttl{font-weight:700; font-size:14.5px; margin-bottom:8px}
+  .card .art{height:92px; display:flex; align-items:center; justify-content:center}
+
+  /* numeric grid */
+  .numgrid{border-collapse:collapse; font-size:13px}
+  .numgrid td{border:1px solid #d1d5db; padding:3px 8px; color:#374151}
+
+  /* ---------- Use-case panels ---------- */
+  .panels{display:flex; gap:16px; min-width:1120px; margin-top:22px}
+  .panel{
+    flex:1; border:1.5px solid var(--line); border-radius:14px; background:#fff;
+    padding:16px 18px; display:flex; gap:14px; align-items:flex-start;
+  }
+  .panel .art{flex:0 0 132px}
+  .panel h3{margin:2px 0 8px; font-size:17px; line-height:1.25}
+  .panel p{margin:0; font-size:14.5px; color:#4b5563; line-height:1.45}
+  .p1 h3{color:var(--teal)} .p2 h3{color:var(--blue)} .p3 h3{color:var(--purple)}
+
+  /* ---------- Key idea ---------- */
+  .key{
+    min-width:1120px; margin-top:22px; border:1.5px solid var(--key-bd);
+    background:var(--key-bg); border-radius:12px; padding:18px 24px;
+    font-size:18px; font-weight:700; text-align:center; color:#3f3f46;
+  }
+  .key b{color:var(--key-ink)}
+
+  /* ---------- Control bar ---------- */
+  .bar{
+    position:sticky; bottom:0; z-index:5;
+    display:flex; align-items:center; gap:14px;
+    padding:12px 22px; background:rgba(255,255,255,.92);
+    backdrop-filter:blur(6px); border-top:1px solid var(--line);
+  }
+  .bar button{
+    font:inherit; border-radius:9px; padding:9px 16px; cursor:pointer;
+    border:1px solid #d1d5db; background:#fff; color:var(--ink);
+    transition:background .15s, border-color .15s;
+  }
+  .bar button:hover{background:#f3f4f6}
+  .bar button:disabled{opacity:.4; cursor:default}
+  .bar button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
+  .bar button.primary:hover{background:#00305f}
+  .bar button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
+  .prog{flex:1; text-align:center}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.3px}
+  .prog .cue{font-size:15px; margin-top:2px; min-height:20px}
+  .dots{display:flex; gap:6px; justify-content:center; margin-top:7px}
+  .dots i{width:8px; height:8px; border-radius:50%; background:#d1d5db; transition:background .2s}
+  .dots i.done{background:var(--navy)}
+  .spacer{flex:0 0 auto}
+  .ghost{border:none; background:transparent; color:var(--muted); padding:8px 10px}
+  .ghost:hover{background:#f3f4f6}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>World Models: Learn Before You Act</h1>
+  <p>A world model learns how an environment changes over time (Dr. Elbasheer)</p>
+</header>
+
+<div class="stage" id="stage">
+
+  <!-- PIPELINE -->
+  <div class="pipe">
+    <div class="node cs reveal" data-step="1">
+      <div class="lab">Current state</div>
+      <div class="var">(s<sub>t</sub>)</div>
+    </div>
+
+    <div class="op reveal" data-step="2">+</div>
+    <div class="node act reveal" data-step="2">
+      <div class="lab">Action</div>
+      <div class="var">(a<sub>t</sub>)</div>
+    </div>
+
+    <div class="op reveal" data-step="3">&#8594;</div>
+    <div class="node wm reveal" data-step="3">
+      <span class="globe" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="20" fill="none" stroke="#6d28d9" stroke-width="2"/>
+          <ellipse cx="23" cy="23" rx="9" ry="20" fill="none" stroke="#6d28d9" stroke-width="1.6"/>
+          <ellipse cx="23" cy="23" rx="18" ry="9" fill="none" stroke="#6d28d9" stroke-width="1.6"/>
+          <line x1="3" y1="23" x2="43" y2="23" stroke="#6d28d9" stroke-width="1.6"/>
+          <line x1="23" y1="3" x2="23" y2="43" stroke="#6d28d9" stroke-width="1.6"/>
+        </svg>
+      </span>
+      <span class="txt">
+        <div class="lab">World Model</div>
+        <div class="sub">Learns dynamics<br>of the environment</div>
+      </span>
+    </div>
+
+    <div class="op reveal" data-step="4">&#8594;</div>
+    <div class="node pn reveal" data-step="4">
+      <div class="lab">Predicted next state</div>
+      <div class="var">(&#349;<sub>t+1</sub>)</div>
+    </div>
+
+    <div class="op reveal" data-step="5">&#8594;</div>
+    <div class="node po reveal" data-step="5">
+      <div class="lab">Predicted outcome / reward</div>
+      <div class="var">(r&#770;<sub>t+1</sub>)</div>
+    </div>
+  </div>
+
+  <!-- BRANCHES -->
+  <div class="branch reveal" data-step="1" aria-hidden="true">
+    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
+    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
+    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
+    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
+    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
+  </div>
+
+  <!-- INPUT CARDS -->
+  <div class="cards">
+    <div class="card reveal" data-step="1">
+      <div class="ttl">Images</div>
+      <div class="art">
+        <svg width="120" height="82" viewBox="0 0 120 82">
+          <rect x="1" y="1" width="118" height="80" rx="6" fill="#cfe8f7"/>
+          <circle cx="30" cy="24" r="9" fill="#ffd85e"/>
+          <path d="M2 78 L44 40 L70 66 L90 48 L118 78 Z" fill="#5fae63"/>
+          <path d="M56 78 L84 44 L112 78 Z" fill="#3f8f57"/>
+          <rect x="18" y="60" width="4" height="18" fill="#7a5230"/>
+          <circle cx="20" cy="58" r="9" fill="#4f9d5b"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card reveal" data-step="1">
+      <div class="ttl">Numeric data</div>
+      <div class="art">
+        <table class="numgrid"><tbody>
+          <tr><td>1.2</td><td>-0.7</td><td>3.1</td></tr>
+          <tr><td>0.5</td><td>2.3</td><td>-1.0</td></tr>
+          <tr><td>1.8</td><td>0.3</td><td>2.0</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="card reveal" data-step="1">
+      <div class="ttl">Audio</div>
+      <div class="art">
+        <svg width="120" height="70" viewBox="0 0 120 70">
+          <g fill="#2f6df0">
+            <rect x="6"  y="30" width="4" height="10" rx="2"/>
+            <rect x="14" y="20" width="4" height="30" rx="2"/>
+            <rect x="22" y="10" width="4" height="50" rx="2"/>
+            <rect x="30" y="24" width="4" height="22" rx="2"/>
+            <rect x="38" y="4"  width="4" height="62" rx="2"/>
+            <rect x="46" y="18" width="4" height="34" rx="2"/>
+            <rect x="54" y="28" width="4" height="14" rx="2"/>
+            <rect x="62" y="8"  width="4" height="54" rx="2"/>
+            <rect x="70" y="20" width="4" height="30" rx="2"/>
+            <rect x="78" y="2"  width="4" height="66" rx="2"/>
+            <rect x="86" y="22" width="4" height="26" rx="2"/>
+            <rect x="94" y="14" width="4" height="42" rx="2"/>
+            <rect x="102" y="26" width="4" height="18" rx="2"/>
+            <rect x="110" y="18" width="4" height="34" rx="2"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card reveal" data-step="1">
+      <div class="ttl">Text</div>
+      <div class="art">
+        <svg width="110" height="76" viewBox="0 0 110 76">
+          <path d="M8 8 h94 a6 6 0 0 1 6 6 v34 a6 6 0 0 1 -6 6 H34 l-14 14 v-14 H8 a6 6 0 0 1 -6 -6 V14 a6 6 0 0 1 6 -6 z"
+                fill="#f3f4f6" stroke="#cbd0d8" stroke-width="1.5"/>
+          <g stroke="#9aa2af" stroke-width="3" stroke-linecap="round">
+            <line x1="16" y1="20" x2="94" y2="20"/>
+            <line x1="16" y1="30" x2="94" y2="30"/>
+            <line x1="16" y1="40" x2="70" y2="40"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card reveal" data-step="1">
+      <div class="ttl">Sensors</div>
+      <div class="art">
+        <svg width="110" height="80" viewBox="0 0 110 80">
+          <g stroke="#2f6df0" stroke-width="2.4" fill="none" stroke-linecap="round">
+            <path d="M22 26 q-8 14 0 28"/><path d="M14 20 q-14 20 0 40"/>
+            <path d="M88 26 q8 14 0 28"/><path d="M96 20 q14 20 0 40"/>
+          </g>
+          <rect x="40" y="10" width="30" height="8" rx="3" fill="#8b93a1"/>
+          <rect x="52" y="4" width="6" height="8" fill="#8b93a1"/>
+          <rect x="34" y="18" width="42" height="34" rx="9" fill="#3b4252"/>
+          <circle cx="46" cy="35" r="5" fill="#5fd0ff"/>
+          <circle cx="64" cy="35" r="5" fill="#5fd0ff"/>
+          <rect x="40" y="54" width="30" height="18" rx="4" fill="#8b93a1"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- USE-CASE PANELS -->
+  <div class="panels">
+    <div class="panel p1 reveal" data-step="6">
+      <div class="art">
+        <svg width="132" height="104" viewBox="0 0 132 104">
+          <rect x="8" y="92" width="116" height="8" rx="3" fill="#c7ccd4"/>
+          <rect x="22" y="60" width="16" height="34" rx="4" fill="#aeb4be"/>
+          <rect x="20" y="30" width="52" height="12" rx="6" fill="#8b93a1" transform="rotate(20 46 36)"/>
+          <rect x="52" y="18" width="46" height="12" rx="6" fill="#8b93a1" transform="rotate(-18 75 24)"/>
+          <circle cx="30" cy="60" r="6" fill="#2f6df0"/>
+          <circle cx="55" cy="34" r="6" fill="#2f6df0"/>
+          <circle cx="92" cy="30" r="6" fill="#2f6df0"/>
+          <path d="M92 34 l-8 12 M92 34 l8 12" stroke="#8b93a1" stroke-width="5" stroke-linecap="round"/>
+          <rect x="70" y="80" width="16" height="14" fill="#5fae63"/>
+          <rect x="88" y="78" width="16" height="16" fill="#f0a63c"/>
+          <rect x="80" y="62" width="16" height="16" fill="#4f86e0"/>
+        </svg>
+      </div>
+      <div>
+        <h3>1. Robot plans safely</h3>
+        <p>Plan in the model before acting in the real world.</p>
+      </div>
+    </div>
+
+    <div class="panel p2 reveal" data-step="7">
+      <div class="art">
+        <svg width="132" height="104" viewBox="0 0 132 104">
+          <path d="M6 60 Q26 20 46 50 T86 44 T126 40 L126 78 Q86 82 46 80 T6 84 Z"
+                fill="#cfe0fb"/>
+          <path d="M6 62 Q26 26 46 54 T86 48 T126 44" fill="none" stroke="#2f6df0" stroke-width="3"/>
+          <path d="M86 48 T126 44" fill="none" stroke="#2f6df0" stroke-width="3" stroke-dasharray="6 5"/>
+          <line x1="86" y1="8" x2="86" y2="96" stroke="#b6bcc6" stroke-width="1.6" stroke-dasharray="4 4"/>
+        </svg>
+      </div>
+      <div>
+        <h3>2. Research can simulate interventions</h3>
+        <p>Test what-if scenarios without costly real-world trials.</p>
+      </div>
+    </div>
+
+    <div class="panel p3 reveal" data-step="8">
+      <div class="art">
+        <svg width="132" height="104" viewBox="0 0 132 104">
+          <g fill="#eef1f7" stroke="#cbd0d8" stroke-width="1.5">
+            <ellipse cx="86" cy="30" rx="40" ry="24"/>
+            <circle cx="52" cy="58" r="7"/><circle cx="60" cy="70" r="4"/>
+          </g>
+          <g stroke="#c3c8d1" stroke-width="1"><rect x="62" y="16" width="48" height="28" fill="none"/>
+            <line x1="78" y1="16" x2="78" y2="44"/><line x1="94" y1="16" x2="94" y2="44"/>
+            <line x1="62" y1="25" x2="110" y2="25"/><line x1="62" y1="35" x2="110" y2="35"/></g>
+          <path d="M68 40 L84 30 L100 20" fill="none" stroke="#2f6df0" stroke-width="2.4" stroke-dasharray="4 3"/>
+          <path d="M104 16 l10 4 l-10 4 z" fill="#3f8f57"/>
+          <rect x="30" y="60" width="40" height="36" rx="10" fill="#3b4252"/>
+          <circle cx="42" cy="78" r="5" fill="#5fd0ff"/><circle cx="58" cy="78" r="5" fill="#5fd0ff"/>
+          <rect x="46" y="52" width="8" height="10" rx="3" fill="#8b93a1"/>
+        </svg>
+      </div>
+      <div>
+        <h3>3. Agent can test actions in a learned world</h3>
+        <p>Try actions in a learned world before deployment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY IDEA -->
+  <div class="key reveal" data-step="9">
+    Build an internal simulator of the world, then use it for planning, control, or decision support
+  </div>
+
+</div>
+
+<!-- CONTROL BAR -->
+<div class="bar">
+  <button id="back">&#8592; Back</button>
+  <div class="prog">
+    <div class="count" id="count">Step 0 of 10</div>
+    <div class="cue" id="cue">Press Next (or &#8594;) to begin</div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <button id="next" class="primary">Next &#8594;</button>
+  <div class="spacer"></div>
+  <button class="ghost" id="reset" title="Home">Reset</button>
+  <button class="ghost" id="all" title="End">Reveal all</button>
+  <button class="ghost" id="fs" title="Full screen">Full screen</button>
+</div>
+
+<script>
+  var TOTAL = 9;
+  var cues = [
+    "Press Next (or \u2192) to begin",
+    "Start with the current state (s\u209C), which can be any kind of data: images, numbers, audio, text, or sensors.",
+    "The agent chooses an action to take (a\u209C).",
+    "The world model learns the dynamics: how state + action evolve.",
+    "It predicts the next state the world will be in (\u015D\u209C\u208A\u2081).",
+    "It also predicts the outcome or reward (r\u0302\u209C\u208A\u2081).",
+    "Use 1: a robot rehearses a plan in the model before acting for real.",
+    "Use 2: researchers test what-if interventions without real trials.",
+    "Use 3: an agent tries actions in the learned world before deployment.",
+    "The big picture: an internal simulator you can plan and decide with."
+  ];
+
+  var step = 0;
+  var els = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  var dotsWrap = document.getElementById('dots');
+  for (var i=0;i<TOTAL;i++){ var d=document.createElement('i'); dotsWrap.appendChild(d); }
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  function render(){
+    els.forEach(function(el){
+      el.classList.toggle('on', parseInt(el.dataset.step,10) <= step);
+    });
+    dots.forEach(function(d,idx){ d.classList.toggle('done', idx < step); });
+    document.getElementById('count').textContent = 'Step '+step+' of '+TOTAL;
+    document.getElementById('cue').textContent = cues[step];
+    document.getElementById('back').disabled = (step===0);
+    document.getElementById('next').disabled = (step===TOTAL);
+  }
+  function next(){ if(step<TOTAL){ step++; render(); } }
+  function back(){ if(step>0){ step--; render(); } }
+
+  document.getElementById('next').onclick = next;
+  document.getElementById('back').onclick = back;
+  document.getElementById('reset').onclick = function(){ step=0; render(); };
+  document.getElementById('all').onclick = function(){ step=TOTAL; render(); };
+  document.getElementById('fs').onclick = function(){
+    if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); }
+    else { document.exitFullscreen(); }
+  };
+
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown'){ e.preventDefault(); next(); }
+    else if(e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); back(); }
+    else if(e.key==='Home'){ step=0; render(); }
+    else if(e.key==='End'){ step=TOTAL; render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

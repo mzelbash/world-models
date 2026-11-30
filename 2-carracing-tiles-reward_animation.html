@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarRacing Reward: The Invisible Tiles </title>
+<style>
+  :root{ --ink:#1f2937; --muted:#6b7280; --navy:#002147; --teal:#14a08f; --gold:#e0a020; --scale:1; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    color:var(--ink); background:#fbfbfd; display:flex; flex-direction:column; min-height:100%}
+  header{padding:20px 28px 4px; zoom:var(--scale)}
+  header h1{margin:0; font-size:26px; font-weight:800; letter-spacing:-.3px}
+  header p{margin:5px 0 0; font-size:15px; color:var(--muted)}
+
+  .wrap{flex:1; zoom:var(--scale); padding:8px 28px 16px; display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap}
+  .board{flex:1 1 560px; min-width:420px}
+  svg#track{width:100%; height:auto; background:#eef2f5; border-radius:12px; border:1px solid #e5e7eb}
+  .tile{ fill:none; opacity:0; stroke:#c9ccce; transition:opacity .25s, stroke .25s; }
+  body.reveal .tile{ opacity:.38; stroke:#ffffff; stroke-dasharray:2 7; }
+  .tile.done{ opacity:1; stroke:var(--teal); stroke-dasharray:none; }
+  .tile.flash{ stroke:var(--gold); }
+  .tick{ stroke:#ffffff; stroke-width:2; opacity:0; transition:opacity .25s; }
+  body.reveal .tick{ opacity:.55; }
+
+  .panel{flex:0 0 280px; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; background:#fff}
+  .panel h3{margin:0 0 10px; font-size:14px; color:var(--navy); letter-spacing:.3px; text-transform:uppercase}
+  .stat{display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; border-bottom:1px dashed #eee; font-size:14px}
+  .stat .v{font-weight:700; font-variant-numeric:tabular-nums}
+  .v.pos{color:var(--teal)} .v.neg{color:#c0392b}
+  .net{margin-top:8px; padding-top:8px; border-top:2px solid #eee; font-size:16px}
+  .bar{height:9px; background:#eef2f5; border-radius:6px; margin:10px 0 2px; overflow:hidden}
+  .bar > i{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
+  .note{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5}
+
+  .controls{zoom:var(--scale); padding:6px 28px 12px; display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap}
+  .controls button{font:inherit; border-radius:9px; padding:8px 15px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink)}
+  .controls button:hover{background:#f3f4f6}
+  .controls button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
+  .controls button.primary:hover{background:#00305f}
+  .controls button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
+  .ctl{display:flex; align-items:center; gap:8px; font-size:14px; color:#374151}
+  .ctl input[type=range]{width:130px}
+  .toggle{display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer}
+  .banner{margin:0 28px 10px; padding:10px 14px; border-radius:10px; background:#eafaf6; border:1px solid #b9e6da; color:#0f6b5e; font-weight:600; display:none}
+  .banner.show{display:block}
+  .hints{padding:0 28px 22px; zoom:var(--scale)}
+  .hints ul{margin:0; padding-left:18px; color:#4b5563; font-size:13.5px; line-height:1.7}
+  .pop{font:bold 18px -apple-system,Helvetica,Arial,sans-serif; fill:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CarRacing reward: the invisible tiles (Dr. Elbasheer)</h1>
+  <p>Watch where the +1000/N reward actually comes from, and the -0.1 clock that runs the whole time.</p>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<div class="wrap">
+  <div class="board">
+    <svg id="track" viewBox="0 0 900 580">
+      <rect x="0" y="0" width="900" height="580" rx="12" fill="#5fae63"/>
+      <path id="road" fill="none" stroke="#8d8d8d" stroke-width="46" stroke-linejoin="round" stroke-linecap="round"/>
+      <g id="tiles"></g>
+      <g id="ticks"></g>
+      <line id="startline" stroke="#ffffff" stroke-width="3" stroke-dasharray="5 4"/>
+      <g id="car"></g>
+      <g id="pops"></g>
+    </svg>
+  </div>
+
+  <div class="panel">
+    <h3>Reward meter</h3>
+    <div class="stat"><span>Timestep t</span><span class="v" id="s-t">0</span></div>
+    <div class="stat"><span>Tiles discovered</span><span class="v" id="s-tiles">0 / 40</span></div>
+    <div class="bar"><i id="s-bar"></i></div>
+    <div class="stat"><span>Per new tile (1000/N)</span><span class="v pos" id="s-per">+25.0</span></div>
+    <div class="stat"><span>Discovery reward</span><span class="v pos" id="s-disc">+0.0</span></div>
+    <div class="stat"><span>Time penalty (-0.1 &times; t)</span><span class="v neg" id="s-pen">0.0</span></div>
+    <div class="stat net"><span>Net reward</span><span class="v" id="s-net">0.0</span></div>
+    <div class="note" id="s-note">Total discovery reward available is fixed at 1000, whatever N is.</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="primary" id="play">Play</button>
+  <button id="step">Step</button>
+  <button id="reset">Reset</button>
+  <button id="dir">Direction: Forward</button>
+  <label class="toggle"><input type="checkbox" id="reveal"> Reveal invisible tiles</label>
+  <div class="ctl">Speed <input type="range" id="speed" min="1" max="10" value="6"></div>
+  <div class="ctl">Tiles N <input type="range" id="nslider" min="10" max="80" step="5" value="40"> <span id="nval">40</span></div>
+  <button id="fs">Full screen</button>
+</div>
+
+<div class="hints">
+  <ul>
+    <li>The tiles are invisible to the agent. Turn on "Reveal invisible tiles" to see the hidden grid the reward is built on.</li>
+    <li>Each new tile pays <b>+1000/N</b>. Watch a tile light up teal the moment the car first touches it.</li>
+    <li>Every timestep costs <b>-0.1</b>. That is the clock: it keeps ticking even when no tile is discovered.</li>
+    <li>Switch to Reverse and drive back over covered tiles: no new reward, but the clock still runs, so net reward drops.</li>
+    <li>Change N: the tiles get finer or coarser, but the total discovery reward stays fixed at 1000.</li>
+  </ul>
+</div>
+
+<script>
+const svgns = "http://www.w3.org/2000/svg";
+const road = document.getElementById('road');
+const tilesG = document.getElementById('tiles');
+const ticksG = document.getElementById('ticks');
+const carG = document.getElementById('car');
+const popsG = document.getElementById('pops');
+const startline = document.getElementById('startline');
+
+// ---- build a smooth wiggly closed track ----
+const cx=450, cy=290, rx=300, ry=200, wa=55, wb=45;
+(function buildRoad(){
+  const K=240; let d='M';
+  for(let i=0;i<=K;i++){
+    const th=2*Math.PI*i/K;
+    const x=cx+(rx+wa*Math.sin(3*th))*Math.cos(th);
+    const y=cy+(ry+wb*Math.sin(2*th))*Math.sin(th);
+    d += (i?'L':'') + x.toFixed(1)+','+y.toFixed(1)+' ';
+  }
+  d+='Z';
+  road.setAttribute('d', d);
+})();
+const total = road.getTotalLength();
+
+// draw the car
+carG.innerHTML = '<rect x="-13" y="-8" width="26" height="16" rx="3" fill="#c0392b"/>' +
+                 '<rect x="3" y="-6" width="7" height="12" rx="2" fill="#7fd0ff"/>';
+
+// ---- state ----
+let N=40, STEPS_PER_TILE=3, ds=total/(N*STEPS_PER_TILE);
+let t=0, s=0, dir=1, discovered=new Set(), tileEls=[], timer=null, speed=6;
+
+function buildTiles(){
+  tilesG.innerHTML=''; ticksG.innerHTML=''; tileEls=[];
+  for(let i=0;i<N;i++){
+    const a=i/N*total, b=(i+1)/N*total, m=8;
+    let d='M';
+    for(let j=0;j<=m;j++){
+      const p=road.getPointAtLength(a+(b-a)*j/m);
+      d += (j?'L':'') + p.x.toFixed(1)+','+p.y.toFixed(1)+' ';
+    }
+    const el=document.createElementNS(svgns,'path');
+    el.setAttribute('d',d); el.setAttribute('class','tile');
+    el.setAttribute('stroke-width',40); el.setAttribute('stroke-linecap','butt');
+    tilesG.appendChild(el); tileEls.push(el);
+    // boundary tick
+    const p0=road.getPointAtLength(a), p1=road.getPointAtLength(a+2);
+    const ang=Math.atan2(p1.y-p0.y, p1.x-p0.x)+Math.PI/2, L=24;
+    const tk=document.createElementNS(svgns,'line');
+    tk.setAttribute('x1',(p0.x+Math.cos(ang)*L).toFixed(1)); tk.setAttribute('y1',(p0.y+Math.sin(ang)*L).toFixed(1));
+    tk.setAttribute('x2',(p0.x-Math.cos(ang)*L).toFixed(1)); tk.setAttribute('y2',(p0.y-Math.sin(ang)*L).toFixed(1));
+    tk.setAttribute('class','tick'); ticksG.appendChild(tk);
+  }
+  // start line at s=0
+  const q0=road.getPointAtLength(0), q1=road.getPointAtLength(2);
+  const a2=Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2, L=26;
+  startline.setAttribute('x1',(q0.x+Math.cos(a2)*L).toFixed(1)); startline.setAttribute('y1',(q0.y+Math.sin(a2)*L).toFixed(1));
+  startline.setAttribute('x2',(q0.x-Math.cos(a2)*L).toFixed(1)); startline.setAttribute('y2',(q0.y-Math.sin(a2)*L).toFixed(1));
+}
+
+function perTile(){ return 1000/N; }
+
+function place(){
+  const p=road.getPointAtLength(s);
+  const pa=road.getPointAtLength((s+2)%total);
+  const deg=Math.atan2(pa.y-p.y, pa.x-p.x)*180/Math.PI;
+  carG.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${deg.toFixed(1)})`);
+}
+
+function popReward(){
+  const p=road.getPointAtLength(s);
+  const tx=document.createElementNS(svgns,'text');
+  tx.setAttribute('x',p.x); tx.setAttribute('y',p.y-16); tx.setAttribute('text-anchor','middle');
+  tx.setAttribute('class','pop'); tx.textContent='+'+perTile().toFixed(1);
+  popsG.appendChild(tx);
+  tx.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30px)',opacity:0}],
+             {duration:900,easing:'ease-out'}).onfinish=()=>tx.remove();
+}
+
+function discover(idx){
+  discovered.add(idx);
+  const el=tileEls[idx];
+  el.classList.add('done'); el.classList.add('flash');
+  setTimeout(()=>el.classList.remove('flash'),350);
+  popReward();
+}
+
+function stats(){
+  const per=perTile();
+  const disc=discovered.size*per;
+  const pen=-0.1*t;
+  const net=disc+pen;
+  document.getElementById('s-t').textContent=t;
+  document.getElementById('s-tiles').textContent=discovered.size+' / '+N;
+  document.getElementById('s-bar').style.width=(discovered.size/N*100)+'%';
+  document.getElementById('s-per').textContent='+'+per.toFixed(1);
+  document.getElementById('s-disc').textContent='+'+disc.toFixed(1);
+  document.getElementById('s-pen').textContent=pen.toFixed(1);
+  const netEl=document.getElementById('s-net');
+  netEl.textContent=(net>=0?'+':'')+net.toFixed(1);
+  netEl.className='v '+(net>=0?'pos':'neg');
+}
+
+function step(){
+  t++;
+  s += dir*ds;
+  if(s>=total) s-=total;
+  if(s<0) s+=total;
+  const idx=((Math.floor(s/total*N))%N+N)%N;
+  if(!discovered.has(idx)) discover(idx);
+  place(); stats();
+  if(discovered.size===N){ pause(); banner('Lap complete. All '+N+' tiles discovered. Net reward '+(discovered.size*perTile()-0.1*t).toFixed(1)+'.'); }
+}
+
+function banner(msg){ const b=document.getElementById('banner'); if(msg){ b.textContent=msg; b.classList.add('show'); } else b.classList.remove('show'); }
+
+function reset(){
+  pause(); t=0; s=0; discovered=new Set(); banner('');
+  tileEls.forEach(el=>el.classList.remove('done'));
+  discover(0);           // agent starts on the first tile
+  place(); stats();
+}
+
+function play(){
+  if(timer) return;
+  document.getElementById('play').textContent='Pause';
+  timer=setInterval(step, 620 - speed*55);
+}
+function pause(){
+  if(timer){ clearInterval(timer); timer=null; }
+  document.getElementById('play').textContent='Play';
+}
+
+function rebuild(){
+  pause();
+  ds=total/(N*STEPS_PER_TILE);
+  buildTiles();
+  document.getElementById('nval').textContent=N;
+  reset();
+}
+
+// ---- wire controls ----
+document.getElementById('play').onclick=()=>{ timer?pause():play(); };
+document.getElementById('step').onclick=()=>{ pause(); step(); };
+document.getElementById('reset').onclick=reset;
+document.getElementById('dir').onclick=(e)=>{ dir=-dir; e.target.textContent='Direction: '+(dir>0?'Forward':'Reverse'); };
+document.getElementById('reveal').onchange=(e)=>document.body.classList.toggle('reveal', e.target.checked);
+document.getElementById('speed').oninput=(e)=>{ speed=+e.target.value; if(timer){ pause(); play(); } };
+document.getElementById('nslider').oninput=(e)=>{ N=+e.target.value; rebuild(); };
+document.getElementById('fs').onclick=()=>{ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
+document.addEventListener('keydown',(e)=>{
+  if(e.key===' '){ e.preventDefault(); timer?pause():play(); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); pause(); step(); }
+});
+
+// ---- init ----
+buildTiles();
+reset();
+</script>
+</body>
+</html>
