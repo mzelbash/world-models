@@ -3,106 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CarRacing Reward: The Invisible Tiles </title>
+<title>CarRacing reward: the invisible tiles</title>
 <style>
-  :root{ --ink:#1f2937; --muted:#6b7280; --navy:#002147; --teal:#14a08f; --gold:#e0a020; --scale:1; }
+  :root{
+    --ink:#1f2937; --muted:#5b6575; --bg:#F3F6FB; --line:#D9E1EC;
+    --navy:#002147; --teal:#14A08F; --teal-bg:#E3F6F2; --gold:#E0A020; --gold-bg:#FFF4D6;
+    --red:#C0392B; --red-bg:#FDECEC; --blue:#1D4ED8; --blue-bg:#EAF1FC; --purple:#7C3AED; --purple-bg:#F1ECFC;
+  }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    color:var(--ink); background:#fbfbfd; display:flex; flex-direction:column; min-height:100%}
-  header{padding:20px 28px 4px; zoom:var(--scale)}
-  header h1{margin:0; font-size:26px; font-weight:800; letter-spacing:-.3px}
-  header p{margin:5px 0 0; font-size:15px; color:var(--muted)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink);
+    background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden}
 
-  .wrap{flex:1; zoom:var(--scale); padding:8px 28px 16px; display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap}
-  .board{flex:1 1 560px; min-width:420px}
-  svg#track{width:100%; height:auto; background:#eef2f5; border-radius:12px; border:1px solid #e5e7eb}
+  /* ---------- header ---------- */
+  header{padding:16px 26px 8px; display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+  header h1{margin:0; font-size:27px; font-weight:800; color:var(--navy); letter-spacing:-.3px}
+  .chips{display:flex; gap:10px; flex-wrap:wrap}
+  .chip{font-size:15.5px; font-weight:700; padding:7px 14px; border-radius:999px; border:2px solid}
+  .chip.g{color:#0F766E; background:var(--teal-bg); border-color:#9ADBCF}
+  .chip.r{color:var(--red); background:var(--red-bg); border-color:#F2B8B1}
+  .chip.y{color:#8A5A00; background:var(--gold-bg); border-color:#F0D48A}
+
+  /* ---------- main ---------- */
+  main{flex:1; min-height:0; display:flex; gap:18px; padding:6px 26px 10px}
+  .board{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; position:relative}
+  svg#track{display:block; width:100%; height:100%; max-height:100%; background:#5fae63; border-radius:16px;
+    border:3px solid #ffffff; box-shadow:0 2px 10px rgba(0,33,71,.10)}
   .tile{ fill:none; opacity:0; stroke:#c9ccce; transition:opacity .25s, stroke .25s; }
-  body.reveal .tile{ opacity:.38; stroke:#ffffff; stroke-dasharray:2 7; }
-  .tile.done{ opacity:1; stroke:var(--teal); stroke-dasharray:none; }
-  .tile.flash{ stroke:var(--gold); }
+  body.reveal .tile{ opacity:.28; stroke:#ffffff; stroke-dasharray:none; }
+  .tile.done, body.reveal .tile.done{ opacity:1; stroke:var(--teal); stroke-dasharray:none; }
+  .tile.flash, body.reveal .tile.flash{ stroke:var(--gold); }
   .tick{ stroke:#ffffff; stroke-width:2; opacity:0; transition:opacity .25s; }
-  body.reveal .tick{ opacity:.55; }
-
-  .panel{flex:0 0 280px; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; background:#fff}
-  .panel h3{margin:0 0 10px; font-size:14px; color:var(--navy); letter-spacing:.3px; text-transform:uppercase}
-  .stat{display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; border-bottom:1px dashed #eee; font-size:14px}
-  .stat .v{font-weight:700; font-variant-numeric:tabular-nums}
-  .v.pos{color:var(--teal)} .v.neg{color:#c0392b}
-  .net{margin-top:8px; padding-top:8px; border-top:2px solid #eee; font-size:16px}
-  .bar{height:9px; background:#eef2f5; border-radius:6px; margin:10px 0 2px; overflow:hidden}
-  .bar > i{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
-  .note{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5}
-
-  .controls{zoom:var(--scale); padding:6px 28px 12px; display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap}
-  .controls button{font:inherit; border-radius:9px; padding:8px 15px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink)}
-  .controls button:hover{background:#f3f4f6}
-  .controls button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
-  .controls button.primary:hover{background:#00305f}
-  .controls button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
-  .ctl{display:flex; align-items:center; gap:8px; font-size:14px; color:#374151}
-  .ctl input[type=range]{width:130px}
-  .toggle{display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer}
-  .banner{margin:0 28px 10px; padding:10px 14px; border-radius:10px; background:#eafaf6; border:1px solid #b9e6da; color:#0f6b5e; font-weight:600; display:none}
+  body.reveal .tick{ opacity:.95; }
+  .pop{font:bold 20px -apple-system,Helvetica,Arial,sans-serif; fill:#FFD54A; stroke:#5a3d00; stroke-width:.6px}
+  #stateCard{opacity:0; transition:opacity .3s; pointer-events:none}
+  body.showstate #stateCard{opacity:1}
+  #stateCard text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+  .banner{position:absolute; top:14px; left:50%; transform:translateX(-50%); max-width:92%;
+    padding:10px 18px; border-radius:12px; background:#ffffff; border:2px solid var(--teal);
+    color:#0F766E; font-weight:700; font-size:16px; box-shadow:0 4px 14px rgba(0,0,0,.15); display:none; text-align:center}
   .banner.show{display:block}
-  .hints{padding:0 28px 22px; zoom:var(--scale)}
-  .hints ul{margin:0; padding-left:18px; color:#4b5563; font-size:13.5px; line-height:1.7}
-  .pop{font:bold 18px -apple-system,Helvetica,Arial,sans-serif; fill:var(--gold)}
+
+  /* ---------- side column ---------- */
+  .side{flex:0 0 360px; display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px}
+  .card h3{margin:0 0 8px; font-size:15px; letter-spacing:.4px; text-transform:uppercase; color:var(--navy)}
+  .row{display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; margin:3px 0; font-size:15.5px}
+  .row .v{font-weight:800; font-variant-numeric:tabular-nums}
+  .row.plain{background:#F7F9FC}
+  .row.earn{background:var(--teal-bg)} .row.earn .v{color:#0F766E}
+  .row.cost{background:var(--red-bg)} .row.cost .v{color:var(--red)}
+  .row.info{background:var(--blue-bg)} .row.info .v{color:var(--blue)}
+  .bar{height:12px; background:#E5EAF2; border-radius:8px; margin:6px 2px 4px; overflow:hidden}
+  .bar > i{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
+  .net{display:flex; justify-content:space-between; align-items:baseline; margin-top:6px; padding:8px 12px;
+    border-radius:12px; background:var(--navy); color:#fff}
+  .net span:first-child{font-size:16px; font-weight:700}
+  .net .v{font-size:28px; font-weight:800; font-variant-numeric:tabular-nums}
+  .net .v.pos{color:#7DE3D2} .net .v.neg{color:#FF9B8F}
+  .formula{font-size:14px; color:var(--muted); margin-top:7px; text-align:center}
+
+  ol.try{list-style:none; margin:0; padding:0; counter-reset:t}
+  ol.try li{counter-increment:t; position:relative; padding:4px 0 4px 38px; font-size:15.5px; line-height:1.35}
+  ol.try li::before{content:counter(t); position:absolute; left:0; top:5px; width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff; background:var(--c,var(--navy))}
+  ol.try b{color:var(--c,var(--navy))}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex; gap:12px; padding:8px 26px 14px; flex-wrap:wrap; align-items:stretch}
+  .grp{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:14px; border:2px solid}
+  .grp .lbl{font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase}
+  .grp.drive{background:#E8EDF5; border-color:#B9C6DA} .grp.drive .lbl{color:var(--navy)}
+  .grp.show{background:var(--teal-bg); border-color:#9ADBCF} .grp.show .lbl{color:#0F766E}
+  .grp.set{background:#fff; border-color:var(--line)}
+  button{font:inherit; font-size:15px; border-radius:10px; padding:8px 14px; cursor:pointer; border:2px solid #C8D2E0; background:#fff; color:var(--ink); font-weight:600}
+  button:hover{background:#F3F6FB}
+  button.primary{background:var(--navy); border-color:var(--navy); color:#fff; min-width:86px}
+  button.primary:hover{background:#00305f}
+  button.dir.rev{background:var(--red-bg); border-color:#F2B8B1; color:var(--red)}
+  button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
+  .toggle{display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; color:#0F766E; cursor:pointer}
+  .toggle input{width:18px; height:18px; accent-color:var(--teal)}
+  .sl{display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; padding:4px 10px; border-radius:10px}
+  .sl input{width:110px}
+  .sl .val{font-size:13.5px; font-weight:800; padding:3px 9px; border-radius:999px; background:#fff; white-space:nowrap}
+  .sl.car{background:var(--blue-bg); color:var(--blue)} .sl.car input{accent-color:var(--blue)}
+  .sl.tiles{background:var(--purple-bg); color:var(--purple)} .sl.tiles input{accent-color:var(--purple)}
+  .sl.play{background:#F1F3F6; color:var(--muted)} .sl.play input{accent-color:#8A94A6}
+  @media (max-width:1700px){
+    .side{flex-basis:318px}
+    .controls{gap:8px}
+    .grp{padding:6px 9px; gap:7px}
+    .grp .lbl{display:none}
+    button{padding:6px 10px; font-size:14px}
+    .sl{font-size:14px; padding:3px 7px; gap:6px}
+    .sl input{width:78px}
+    .sl .val{font-size:12.5px; padding:2px 7px}
+    ol.try li{font-size:14.5px}
+    .row{font-size:14.5px}
+    .chip{font-size:14px; padding:5px 11px}
+    header h1{font-size:24px}
+  }
+  @media (max-height:800px){
+    header{padding:10px 26px 4px}
+    .row{padding:3px 10px; margin:2px 0}
+    .card{padding:9px 14px}
+    .card h3{margin-bottom:5px}
+    .net{padding:6px 12px} .net .v{font-size:24px}
+    ol.try li{padding:2px 0 2px 36px; line-height:1.3}
+    ol.try li::before{width:25px; height:25px; top:2px; font-size:13px}
+    .controls{padding:6px 26px 10px}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>CarRacing reward: the invisible tiles (Dr. Elbasheer)</h1>
-  <p>Watch where the +1000/N reward actually comes from, and the -0.1 clock that runs the whole time.</p>
+  <h1>CarRacing reward: the invisible tiles</h1>
+  <div class="chips">
+    <span class="chip g">+1000/N for each new tile</span>
+    <span class="chip r">-0.1 every timestep</span>
+    <span class="chip y">1000 in total, whatever N is</span>
+  </div>
+  <button id="fs" style="margin-left:auto">Full screen</button>
 </header>
 
-<div class="banner" id="banner"></div>
-
-<div class="wrap">
+<main>
   <div class="board">
-    <svg id="track" viewBox="0 0 900 580">
-      <rect x="0" y="0" width="900" height="580" rx="12" fill="#5fae63"/>
+    <svg id="track" viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet">
+      <rect x="0" y="0" width="900" height="580" fill="#5fae63"/>
       <path id="road" fill="none" stroke="#8d8d8d" stroke-width="46" stroke-linejoin="round" stroke-linecap="round"/>
       <g id="tiles"></g>
       <g id="ticks"></g>
       <line id="startline" stroke="#ffffff" stroke-width="3" stroke-dasharray="5 4"/>
+      <g id="stateCard">
+        <rect x="318" y="208" width="264" height="164" rx="16" fill="#ffffff" fill-opacity="0.94" stroke="#002147" stroke-width="2.5"/>
+        <rect x="318" y="208" width="264" height="40" rx="16" fill="#002147"/>
+        <rect x="318" y="232" width="264" height="16" fill="#002147"/>
+        <text id="sc-title" x="450" y="235" text-anchor="middle" font-size="19" font-weight="800" fill="#FFD54A">STATE AT t = 0</text>
+        <text x="338" y="276" font-size="17" fill="#1f2937">Car on tile</text>
+        <text id="sc-tile" x="562" y="276" text-anchor="end" font-size="17" font-weight="800" fill="#1D4ED8">1 of 40</text>
+        <text x="338" y="304" font-size="17" fill="#1f2937">Tiles visited</text>
+        <text id="sc-vis" x="562" y="304" text-anchor="end" font-size="17" font-weight="800" fill="#0F766E">1</text>
+        <line x1="334" y1="320" x2="566" y2="320" stroke="#D9E1EC" stroke-width="1.5"/>
+        <text id="sc-step" x="338" y="344" font-size="15" font-weight="700" fill="#5b6575">start</text>
+        <text id="sc-rew" x="338" y="364" font-size="15" font-weight="800" fill="#C0392B"></text>
+      </g>
       <g id="car"></g>
       <g id="pops"></g>
     </svg>
+    <div class="banner" id="banner"></div>
   </div>
 
-  <div class="panel">
-    <h3>Reward meter</h3>
-    <div class="stat"><span>Timestep t</span><span class="v" id="s-t">0</span></div>
-    <div class="stat"><span>Tiles discovered</span><span class="v" id="s-tiles">0 / 40</span></div>
-    <div class="bar"><i id="s-bar"></i></div>
-    <div class="stat"><span>Per new tile (1000/N)</span><span class="v pos" id="s-per">+25.0</span></div>
-    <div class="stat"><span>Discovery reward</span><span class="v pos" id="s-disc">+0.0</span></div>
-    <div class="stat"><span>Time penalty (-0.1 &times; t)</span><span class="v neg" id="s-pen">0.0</span></div>
-    <div class="stat net"><span>Net reward</span><span class="v" id="s-net">0.0</span></div>
-    <div class="note" id="s-note">Total discovery reward available is fixed at 1000, whatever N is.</div>
+  <div class="side">
+    <div class="card">
+      <h3>Reward meter</h3>
+      <div class="row plain"><span>Timestep t</span><span class="v" id="s-t">0</span></div>
+      <div class="row plain"><span>Tiles discovered</span><span class="v" id="s-tiles">0 / 40</span></div>
+      <div class="bar"><i id="s-bar"></i></div>
+      <div class="row info"><span>Each new tile pays (1000/N)</span><span class="v" id="s-per">+25.0</span></div>
+      <div class="row earn"><span>Earned from tiles</span><span class="v" id="s-disc">+0.0</span></div>
+      <div class="row cost"><span>Clock (-0.1 &times; t)</span><span class="v" id="s-pen">0.0</span></div>
+      <div class="net"><span>Net reward</span><span class="v pos" id="s-net">0.0</span></div>
+      <div class="formula" id="s-formula">net = earned - 0.1 &times; t</div>
+    </div>
+    <div class="card">
+      <h3>Try this</h3>
+      <ol class="try">
+        <li style="--c:var(--navy)">Press <b>Play</b>. Where does the reward come from?</li>
+        <li style="--c:#0F766E">Tick <b>Reveal tiles</b>. New tiles turn teal: +1000/N.</li>
+        <li style="--c:var(--navy)">Tick <b>Show state</b>, press <b>Step</b>. Each timestep, a new state.</li>
+        <li style="--c:var(--red)">Press <b>Reverse</b>. Old road pays nothing.</li>
+        <li style="--c:var(--blue)">Move <b>Car speed</b>. Fewer timesteps, more points.</li>
+        <li style="--c:var(--purple)">Move <b>Tiles N</b>. The total stays 1000.</li>
+      </ol>
+    </div>
   </div>
-</div>
+</main>
 
 <div class="controls">
-  <button class="primary" id="play">Play</button>
-  <button id="step">Step</button>
-  <button id="reset">Reset</button>
-  <button id="dir">Direction: Forward</button>
-  <label class="toggle"><input type="checkbox" id="reveal"> Reveal invisible tiles</label>
-  <div class="ctl">Speed <input type="range" id="speed" min="1" max="10" value="6"></div>
-  <div class="ctl">Tiles N <input type="range" id="nslider" min="10" max="80" step="5" value="40"> <span id="nval">40</span></div>
-  <button id="fs">Full screen</button>
-</div>
-
-<div class="hints">
-  <ul>
-    <li>The tiles are invisible to the agent. Turn on "Reveal invisible tiles" to see the hidden grid the reward is built on.</li>
-    <li>Each new tile pays <b>+1000/N</b>. Watch a tile light up teal the moment the car first touches it.</li>
-    <li>Every timestep costs <b>-0.1</b>. That is the clock: it keeps ticking even when no tile is discovered.</li>
-    <li>Switch to Reverse and drive back over covered tiles: no new reward, but the clock still runs, so net reward drops.</li>
-    <li>Change N: the tiles get finer or coarser, but the total discovery reward stays fixed at 1000.</li>
-  </ul>
+  <div class="grp drive">
+    <span class="lbl">Drive</span>
+    <button class="primary" id="play">Play</button>
+    <button id="step">Step</button>
+    <button class="dir" id="dir">Forward</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="grp show">
+    <span class="lbl">Show</span>
+    <label class="toggle"><input type="checkbox" id="reveal"> Reveal tiles</label>
+    <label class="toggle" style="color:var(--navy)"><input type="checkbox" id="showstate" style="accent-color:var(--navy)"> Show state</label>
+  </div>
+  <div class="grp set">
+    <div class="sl car">Car speed <input type="range" id="carspeed" min="1" max="5" value="4"> <span class="val" id="spt">3 steps per tile</span></div>
+    <div class="sl tiles">Tiles N <input type="range" id="nslider" min="10" max="80" step="5" value="40"> <span class="val" id="nval">40</span></div>
+    <div class="sl play">Playback <input type="range" id="speed" min="1" max="10" value="6"></div>
+  </div>
 </div>
 
 <script>
@@ -129,13 +224,18 @@ const cx=450, cy=290, rx=300, ry=200, wa=55, wb=45;
 })();
 const total = road.getTotalLength();
 
-// draw the car
-carG.innerHTML = '<rect x="-13" y="-8" width="26" height="16" rx="3" fill="#c0392b"/>' +
+carG.innerHTML = '<rect x="-13" y="-8" width="26" height="16" rx="3" fill="#c0392b" stroke="#7a1f16" stroke-width="1.5"/>' +
                  '<rect x="3" y="-6" width="7" height="12" rx="2" fill="#7fd0ff"/>';
 
 // ---- state ----
+const SPT=[8,6,4,3,2];
 let N=40, STEPS_PER_TILE=3, ds=total/(N*STEPS_PER_TILE);
 let t=0, s=0, dir=1, discovered=new Set(), tileEls=[], timer=null, speed=6;
+
+function setCarSpeed(v){
+  STEPS_PER_TILE=SPT[v-1]; ds=total/(N*STEPS_PER_TILE);
+  document.getElementById('spt').textContent=STEPS_PER_TILE+' steps per tile';
+}
 
 function buildTiles(){
   tilesG.innerHTML=''; ticksG.innerHTML=''; tileEls=[];
@@ -150,7 +250,6 @@ function buildTiles(){
     el.setAttribute('d',d); el.setAttribute('class','tile');
     el.setAttribute('stroke-width',40); el.setAttribute('stroke-linecap','butt');
     tilesG.appendChild(el); tileEls.push(el);
-    // boundary tick
     const p0=road.getPointAtLength(a), p1=road.getPointAtLength(a+2);
     const ang=Math.atan2(p1.y-p0.y, p1.x-p0.x)+Math.PI/2, L=24;
     const tk=document.createElementNS(svgns,'line');
@@ -158,7 +257,6 @@ function buildTiles(){
     tk.setAttribute('x2',(p0.x-Math.cos(ang)*L).toFixed(1)); tk.setAttribute('y2',(p0.y-Math.sin(ang)*L).toFixed(1));
     tk.setAttribute('class','tick'); ticksG.appendChild(tk);
   }
-  // start line at s=0
   const q0=road.getPointAtLength(0), q1=road.getPointAtLength(2);
   const a2=Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2, L=26;
   startline.setAttribute('x1',(q0.x+Math.cos(a2)*L).toFixed(1)); startline.setAttribute('y1',(q0.y+Math.sin(a2)*L).toFixed(1));
@@ -177,7 +275,7 @@ function place(){
 function popReward(){
   const p=road.getPointAtLength(s);
   const tx=document.createElementNS(svgns,'text');
-  tx.setAttribute('x',p.x); tx.setAttribute('y',p.y-16); tx.setAttribute('text-anchor','middle');
+  tx.setAttribute('x',p.x); tx.setAttribute('y',p.y-18); tx.setAttribute('text-anchor','middle');
   tx.setAttribute('class','pop'); tx.textContent='+'+perTile().toFixed(1);
   popsG.appendChild(tx);
   tx.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30px)',opacity:0}],
@@ -206,6 +304,19 @@ function stats(){
   const netEl=document.getElementById('s-net');
   netEl.textContent=(net>=0?'+':'')+net.toFixed(1);
   netEl.className='v '+(net>=0?'pos':'neg');
+  document.getElementById('s-formula').textContent='net = '+disc.toFixed(1)+' - 0.1 × '+t+' = '+net.toFixed(1);
+}
+
+function stateCard(found){
+  const idx=((Math.floor(s/total*N))%N+N)%N;
+  document.getElementById('sc-title').textContent='STATE AT t = '+t;
+  document.getElementById('sc-tile').textContent=(idx+1)+' of '+N;
+  document.getElementById('sc-vis').textContent=discovered.size;
+  if(t===0){ document.getElementById('sc-step').textContent='start'; document.getElementById('sc-rew').textContent=''; return; }
+  document.getElementById('sc-step').textContent='last step: '+(dir>0?'forward':'reverse')+' \u2192 new state';
+  const r=document.getElementById('sc-rew');
+  if(found){ r.textContent='reward: +'+perTile().toFixed(1)+' - 0.1 = +'+(perTile()-0.1).toFixed(1); r.setAttribute('fill','#0F766E'); }
+  else { r.textContent='reward: -0.1 (no new tile)'; r.setAttribute('fill','#C0392B'); }
 }
 
 function step(){
@@ -214,9 +325,10 @@ function step(){
   if(s>=total) s-=total;
   if(s<0) s+=total;
   const idx=((Math.floor(s/total*N))%N+N)%N;
-  if(!discovered.has(idx)) discover(idx);
-  place(); stats();
-  if(discovered.size===N){ pause(); banner('Lap complete. All '+N+' tiles discovered. Net reward '+(discovered.size*perTile()-0.1*t).toFixed(1)+'.'); }
+  const found=!discovered.has(idx);
+  if(found) discover(idx);
+  place(); stats(); stateCard(found);
+  if(discovered.size===N){ pause(); banner('Lap complete in '+t+' timesteps. Net reward = 1000 - 0.1 × '+t+' = '+(discovered.size*perTile()-0.1*t).toFixed(1)); }
 }
 
 function banner(msg){ const b=document.getElementById('banner'); if(msg){ b.textContent=msg; b.classList.add('show'); } else b.classList.remove('show'); }
@@ -224,8 +336,8 @@ function banner(msg){ const b=document.getElementById('banner'); if(msg){ b.text
 function reset(){
   pause(); t=0; s=0; discovered=new Set(); banner('');
   tileEls.forEach(el=>el.classList.remove('done'));
-  discover(0);           // agent starts on the first tile
-  place(); stats();
+  discover(0);
+  place(); stats(); stateCard(false);
 }
 
 function play(){
@@ -250,18 +362,22 @@ function rebuild(){
 document.getElementById('play').onclick=()=>{ timer?pause():play(); };
 document.getElementById('step').onclick=()=>{ pause(); step(); };
 document.getElementById('reset').onclick=reset;
-document.getElementById('dir').onclick=(e)=>{ dir=-dir; e.target.textContent='Direction: '+(dir>0?'Forward':'Reverse'); };
+document.getElementById('dir').onclick=(e)=>{ dir=-dir; e.target.textContent=(dir>0?'Forward':'Reverse'); e.target.classList.toggle('rev',dir<0); };
 document.getElementById('reveal').onchange=(e)=>document.body.classList.toggle('reveal', e.target.checked);
+document.getElementById('showstate').onchange=(e)=>document.body.classList.toggle('showstate', e.target.checked);
 document.getElementById('speed').oninput=(e)=>{ speed=+e.target.value; if(timer){ pause(); play(); } };
+document.getElementById('carspeed').oninput=(e)=>{ setCarSpeed(+e.target.value); };
 document.getElementById('nslider').oninput=(e)=>{ N=+e.target.value; rebuild(); };
 document.getElementById('fs').onclick=()=>{ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
 document.addEventListener('keydown',(e)=>{
+  if(e.target && e.target.tagName==='INPUT') return;
   if(e.key===' '){ e.preventDefault(); timer?pause():play(); }
   else if(e.key==='ArrowRight'){ e.preventDefault(); pause(); step(); }
 });
 
 // ---- init ----
 buildTiles();
+setCarSpeed(4);
 reset();
 </script>
 </body>
