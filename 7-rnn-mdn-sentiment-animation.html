@@ -3,313 +3,741 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RNN + MDN: Reading a Sentence</title>
+<title>RNN + MDN: Where will the car be next?</title>
 <style>
-  :root{ --ink:#1f2937; --muted:#6b7280; --navy:#002147; --line:#cbd0d8;
-    --cell:#2f6df0; --hmem:#7c3aed; --mdn:#c026a3; --scale:1; }
+  :root, body[data-theme="light"]{
+    --bg:#fbfbfd; --ink:#1f2937; --muted:#6b7280; --head:#1f2937; --bar:rgba(255,255,255,.94); --barline:#e5e7eb;
+    --btn:#ffffff; --btnline:#d1d5db; --btnhover:#f3f4f6; --primary:#002147; --primaryink:#ffffff; --cue:#002147;
+    --wire:#444444; --wirew:2; --card:#ffffff; --cardline:#d9e1ec; --soft:#f3f6fb;
+    --cell-fill:#ffffff; --cell-stroke:#2f6df0; --cell-text:#204a9a;
+    --h-fill:#f4eefb; --h-stroke:#7c3aed; --h-text:#5a2ea6;
+    --chip-fill:#eaf1fc; --chip-stroke:#2f6df0; --chip-text:#1f3b73;
+    --mdn-fill:#fdf3fa; --mdn-stroke:#c026a3; --mdn-text:#a01f7a;
+    --hist:#b8c2d3; --curve:#7c3aed; --road:#8d8d8d; --grass:#5fae63; --median:#e11d48; --good:#0e9f6e; --gold:#e0a020;
+  }
+  body[data-theme="dark"]{
+    --bg:#0f1b2d; --ink:#e5ecf6; --muted:#9fb0c8; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
+    --btn:#17263d; --btnline:#34496a; --btnhover:#203350; --primary:#FFC400; --primaryink:#0f1b2d; --cue:#FFD54A;
+    --wire:#9fb0c8; --wirew:2; --card:#17263d; --cardline:#34496a; --soft:#132238;
+    --cell-fill:#142544; --cell-stroke:#60a5fa; --cell-text:#bfdbfe;
+    --h-fill:#2a1a4d; --h-stroke:#a78bfa; --h-text:#ddd6fe;
+    --chip-fill:#142544; --chip-stroke:#60a5fa; --chip-text:#dbeafe;
+    --mdn-fill:#3a1534; --mdn-stroke:#f472b6; --mdn-text:#fbcfe8;
+    --hist:#4b5d7a; --curve:#c4b5fd; --road:#8d8d8d; --grass:#3f8f4f; --median:#fb7185; --good:#34d399; --gold:#FFD54A;
+  }
+  body[data-theme="contrast"]{
+    --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
+    --btn:#ffffff; --btnline:#000000; --btnhover:#eeeeee; --primary:#000000; --primaryink:#ffffff; --cue:#000000;
+    --wire:#000000; --wirew:3; --card:#ffffff; --cardline:#000000; --soft:#ffffff;
+    --cell-fill:#ffffff; --cell-stroke:#0033cc; --cell-text:#001a66;
+    --h-fill:#ffffff; --h-stroke:#5b00b3; --h-text:#3d0078;
+    --chip-fill:#ffffff; --chip-stroke:#0033cc; --chip-text:#001a66;
+    --mdn-fill:#ffffff; --mdn-stroke:#99006b; --mdn-text:#66004a;
+    --hist:#9a9a9a; --curve:#5b00b3; --road:#6b6b6b; --grass:#2e7d32; --median:#c00000; --good:#006400; --gold:#ff8c00;
+  }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    color:var(--ink); background:#fbfbfd; display:flex; flex-direction:column; min-height:100%}
-  header{padding:18px 30px 2px; zoom:var(--scale)}
-  header h1{margin:0; font-size:26px; font-weight:800; letter-spacing:-.3px}
-  header p{margin:5px 0 0; font-size:15px; color:var(--muted)}
-  .stage{flex:1; padding:6px 20px 16px; overflow:auto; zoom:var(--scale)}
-  .canvas{position:relative; width:1120px; height:860px; margin:0 auto}
+    color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; transition:background .3s}
+  header{padding:16px 30px 0; display:flex; align-items:flex-start; gap:20px}
+  header h1{margin:0; font-size:27px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
+  header p{margin:4px 0 0; font-size:18px; color:var(--muted)}
+  .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
+  .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:2px 20px 6px}
+  svg#diagram{width:100%; height:100%; max-width:1180px}
 
-  .reveal{opacity:0; transform:translateY(8px); transition:opacity .5s ease, transform .5s ease; pointer-events:none}
-  .reveal.on{opacity:1; transform:none; pointer-events:auto}
-  #wires .reveal{transform:none}
-  @media (prefers-reduced-motion:reduce){.reveal{transition:none; transform:none}}
-  #wires{position:absolute; inset:0; width:1120px; height:800px; pointer-events:none; overflow:visible}
+  .wire{stroke:var(--wire); stroke-width:var(--wirew); fill:none}
+  .arrowhead{fill:var(--wire)}
+  .cell{fill:var(--cell-fill); stroke:var(--cell-stroke)}   .cell-t{fill:var(--cell-text)}
+  .hbox{fill:var(--h-fill); stroke:var(--h-stroke)}        .h-t{fill:var(--h-text)}
+  .chip{fill:var(--chip-fill); stroke:var(--chip-stroke)}  .chip-t{fill:var(--chip-text)}
+  .mdn{fill:var(--mdn-fill); stroke:var(--mdn-stroke)}     .mdn-t{fill:var(--mdn-text)}
+  .mdnbig{fill:var(--mdn-stroke)} .mdnbig-t{fill:var(--bg)}
+  .w-t{fill:var(--gold)} .c-t{fill:var(--cell-stroke)} .s-t{fill:var(--curve)}
+  .card{fill:var(--card); stroke:var(--cardline)}
+  .lbl{fill:var(--ink)} .mut{fill:var(--muted)}
+  .hist{fill:var(--hist)}
+  .curve{fill:none; stroke:var(--curve); stroke-width:3.5}
+  .comp{fill:none; stroke:var(--curve); stroke-width:1.6; stroke-dasharray:5 4; opacity:.75}
+  .road{fill:var(--road)} .grass{fill:var(--grass)}
+  .med{fill:var(--median)} .med-t{fill:var(--median)} .good-t{fill:var(--good)} .gold-t{fill:var(--gold)}
+  .hwire{stroke:var(--h-stroke); stroke-width:2.5; fill:none}
+  .mwire{stroke:var(--mdn-stroke); stroke-width:2.5; fill:none}
 
-  .sent{position:absolute; left:0; top:20px; width:1120px; text-align:center; font-size:22px; font-weight:700; color:#1f2937}
-  .chip{position:absolute; height:32px; border-radius:8px; background:#eaf1fc; border:1.5px solid var(--cell);
-    color:#1f3b73; font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center}
-  .cell{position:absolute; border:2px solid var(--cell); border-radius:12px; background:#fff;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center}
-  .cell .t{font-weight:700; font-size:13px; color:#204a9a}
-  .cell .s{font-size:9.5px; color:#5b6470; margin-top:2px; line-height:1.2}
-  .tlabel{position:absolute; width:60px; text-align:center; font-weight:700; font-size:12px; color:#6b7280}
-  .hbox{position:absolute; border:1.6px solid var(--hmem); border-radius:9px; background:#f4eefb;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center}
-  .hbox .t{font-weight:700; font-size:12px; color:#5a2ea6}
-  .hbox .s{font-size:8.5px; color:#7a6a90; line-height:1.15}
-  .note{position:absolute; font-size:11px; color:#6b7280; line-height:1.4}
-  .hlab{position:absolute; color:#7c3aed; font-weight:700; font-size:12px}
-  .mdn{position:absolute; border:2px solid var(--mdn); border-radius:12px; background:#fdf3fa; padding:9px 12px}
-  .mdn .t{font-weight:700; font-size:15px; color:#a01f7a}
-  .mdn .lin{margin-top:5px; border:1.4px dashed #e0a6cf; border-radius:8px; padding:5px 8px; background:#fff}
-  .mdn .lin b{color:#a01f7a}
-  .mdn .s{font-size:10.5px; color:#8a5a7e; line-height:1.35}
+  .grp{opacity:0; transition:opacity .45s ease}
+  .grp.on{opacity:1}
+  .igrp{opacity:0; transition:opacity .45s ease}
+  .igrp.on{opacity:1}
+  .grp:not(.on), .igrp:not(.on){pointer-events:none}
+  .dots .sep{width:14px; height:8px; background:none}
+  @media (prefers-reduced-motion:reduce){.grp{transition:none}}
 
-  .panel .lab{position:absolute; font-weight:700; color:#7a2f6a; font-size:13px}
-  #sentPlot{background:#fbf5fb; border:1px solid #e7d3e6; border-radius:8px}
-  .krow{position:absolute; display:flex; gap:8px; align-items:center}
-  .kbtn{font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid #d1d5db; background:#fff; cursor:pointer}
-  .kbtn.active{background:var(--navy); border-color:var(--navy); color:#fff}
-  .kbtn:hover:not(.active){background:#f3f4f6}
-  .trow{position:absolute; display:flex; align-items:center; gap:10px; font-size:13px; color:#374151}
-  .trow input{width:160px}
-  .legend{position:absolute; font-size:12px; color:#374151; line-height:1.7}
-  .legend .sw{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:7px; vertical-align:middle}
-  .cap{position:absolute; font-size:12px; color:#4b5563; line-height:1.45}
-  .readout{position:absolute; padding:7px 11px; border-radius:9px; background:#fdf7ea; border:1px solid #ecd9a6; color:#8a5a10; font-size:12.5px; font-weight:600}
-  .tfb{position:absolute; font-size:11.5px; color:#6b7280; line-height:1.4}
+  .ctrl{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:15px; color:var(--ink)}
+  .ctrl .kb{font:inherit; font-size:15px; font-weight:700; padding:6px 13px; border-radius:9px; border:2px solid var(--btnline); background:var(--btn); color:var(--ink); cursor:pointer}
+  .ctrl .kb.active{background:var(--curve); border-color:var(--curve); color:#fff}
+  .ctrl .draw{font:inherit; font-size:15px; font-weight:800; padding:6px 13px; border-radius:9px; border:2px solid var(--gold); background:var(--gold); color:#1f2937; cursor:pointer}
+  .ctrl input[type=range]{width:120px; accent-color:var(--curve)}
+  .ctrl b{color:var(--curve)}
 
-  .bar{position:sticky; bottom:0; z-index:5; display:flex; align-items:center; gap:14px;
-    padding:11px 22px; background:rgba(255,255,255,.93); backdrop-filter:blur(6px); border-top:1px solid #e5e7eb}
-  .bar button{font:inherit; border-radius:9px; padding:8px 15px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink)}
-  .bar button:hover{background:#f3f4f6}
+  .bar{display:flex; align-items:center; gap:12px; padding:10px 20px; background:var(--bar); border-top:1px solid var(--barline)}
+  .bar button{font:inherit; font-size:15px; border-radius:9px; padding:8px 14px; cursor:pointer; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .bar button:hover{background:var(--btnhover)}
   .bar button:disabled{opacity:.4; cursor:default}
-  .bar button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
-  .bar button.primary:hover{background:#00305f}
+  .bar button.primary{background:var(--primary); border-color:var(--primary); color:var(--primaryink); font-weight:700}
   .bar button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
-  .prog{flex:1; text-align:center}
-  .prog .count{font-size:12px; color:var(--muted); font-weight:600}
-  .prog .cue{font-size:14px; margin-top:2px; min-height:19px}
+  .prog{flex:1; text-align:center; min-width:0}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .prog .cue{font-size:18px; font-weight:600; color:var(--cue); margin-top:3px; min-height:24px}
   .dots{display:flex; gap:5px; justify-content:center; margin-top:6px}
-  .dots i{width:7px; height:7px; border-radius:50%; background:#d1d5db}
-  .dots i.done{background:var(--navy)}
-  .ghost{border:none; background:transparent; color:var(--muted); padding:8px 10px}
-  .ghost:hover{background:#f3f4f6}
+  .dots i{width:8px; height:8px; border-radius:50%; background:var(--btnline)}
+  .dots i.done{background:var(--primary)}
+  .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
 </style>
 </head>
-<body>
+<body data-theme="light">
 <header>
-  <h1>Reading a sentence with an RNN, then an MDN</h1>
-  <p>Feed the words in one at a time, carry a memory h forward, then turn the final memory into a distribution over sentiment.</p>
+  <div>
+    <h1 id="hTitle">RNN + MDN: where will the car be next?</h1>
+    <p id="hSub">An RNN remembers the drive. An MDN turns that memory into every place the car could be next.</p>
+  </div>
+  <label class="theme">Theme
+    <select id="theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="contrast">High contrast</option>
+    </select>
+  </label>
 </header>
 
 <div class="stage">
-<div class="canvas">
-  <svg id="wires" viewBox="0 0 1120 800">
-    <defs>
-      <marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#444"/></marker>
-      <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#7c3aed"/></marker>
-      <marker id="am" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#c026a3"/></marker>
-    </defs>
-    <g class="reveal" data-step="2"><path d="M195,175 L195,165" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#ag)"/><path d="M104,130 L118,130" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="3"><path d="M385,175 L385,165" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#ag)"/><path d="M270,130 L308,130" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="4"><path d="M575,175 L575,165" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#ag)"/><path d="M460,130 L498,130" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="5"><path d="M765,175 L765,165" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#ag)"/><path d="M650,130 L688,130" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="6"><path d="M955,175 L955,165" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#ag)"/><path d="M840,130 L878,130" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="7"><path d="M1030,130 L1064,130 L1064,300 L575,300 L575,324" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#ah)"/></g>
-    <g class="reveal" data-step="8"><path d="M575,448 L575,464" fill="none" stroke="#c026a3" stroke-width="2" marker-end="url(#am)"/></g>
-  </svg>
+<svg id="diagram" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path class="arrowhead" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="arrh" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--h-stroke)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="arrm" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--mdn-stroke)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" style="fill:var(--median)" opacity=".18"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--median)" stroke-width="3"/>
+    </pattern>
+    <clipPath id="mapclip"><rect x="20" y="30" width="200" height="262" rx="10"/></clipPath>
+  </defs>
 
-  <div class="sent reveal" data-step="1">&ldquo;Great food, but slow service&rdquo;</div>
+  <!-- ================= 1: the road map ================= -->
+  <g class="grp" data-step="1">
+    <g clip-path="url(#mapclip)">
+      <rect class="grass" x="20" y="30" width="200" height="262"/>
+      <path class="road" d="M98,300 L98,150 C98,110 70,80 46,30 L24,30 L24,24 L86,24 C96,60 118,96 120,120 C122,96 144,60 154,24 L216,24 L216,30 L194,30 C170,80 142,110 142,150 L142,300 Z"/>
+      <path d="M120,124 C116,92 96,58 86,30 L154,30 C144,58 124,92 120,124 Z" fill="url(#hatch)"/>
+      <path d="M120,300 L120,150" stroke="#ffffff" stroke-width="2" stroke-dasharray="7 7" opacity=".8"/>
+    </g>
+    <rect x="20" y="30" width="200" height="262" rx="10" fill="none" style="stroke:var(--cardline)" stroke-width="2"/>
+    <rect x="96" y="36" width="48" height="17" rx="8" style="fill:var(--card);stroke:var(--cell-stroke)" stroke-width="1.5"/>
+    <text class="c-t" x="120" y="49" text-anchor="middle" font-size="12" font-weight="bold">median</text>
+    <text class="lbl" x="120" y="312" text-anchor="middle" font-size="14" font-weight="bold">The road ahead forks</text>
+  </g>
+  <!-- car positions t1..t5 appear with each step -->
+  <g id="carmarks"></g>
+  <g class="grp" data-step="7">
+    <text x="120" y="142" text-anchor="middle" font-size="22" font-weight="900" class="gold-t">?</text>
+  </g>
 
-  <div class="hbox reveal" data-step="1" style="left:14px; top:108px; width:90px; height:46px">
-    <div class="t">h<sub>0</sub></div><div class="s">128 numbers,<br>empty</div>
-  </div>
+  <!-- ================= 1-6: the RNN ================= -->
+  <g class="grp" data-step="1">
+    <rect class="hbox" x="245" y="104" width="64" height="52" rx="8" stroke-width="2"/>
+    <text class="h-t" x="277" y="126" text-anchor="middle" font-size="15" font-weight="bold">h<tspan font-size="10" dy="3">0</tspan></text>
+    <text class="h-t" x="277" y="146" text-anchor="middle" font-size="10">empty</text>
+    <text class="mut" x="610" y="40" text-anchor="middle" font-size="14">Time runs left to right. Each memory h is 64 numbers, the same size at every step.</text>
+  </g>
+  <g id="cells"></g>
 
-  <div class="cell reveal" data-step="2" style="left:120px; top:96px; width:150px; height:68px"><div class="t">RNN cell</div><div class="s">Great + h<sub>0</sub> &rarr; h<sub>1</sub></div></div>
-  <div class="cell reveal" data-step="3" style="left:310px; top:96px; width:150px; height:68px"><div class="t">RNN cell</div><div class="s">food + h<sub>1</sub> &rarr; h<sub>2</sub></div></div>
-  <div class="cell reveal" data-step="4" style="left:500px; top:96px; width:150px; height:68px"><div class="t">RNN cell</div><div class="s">but + h<sub>2</sub> &rarr; h<sub>3</sub></div></div>
-  <div class="cell reveal" data-step="5" style="left:690px; top:96px; width:150px; height:68px"><div class="t">RNN cell</div><div class="s">slow + h<sub>3</sub> &rarr; h<sub>4</sub></div></div>
-  <div class="cell reveal" data-step="6" style="left:880px; top:96px; width:150px; height:68px"><div class="t">RNN cell</div><div class="s">service + h<sub>4</sub> &rarr; h<sub>5</sub></div></div>
+  <!-- h5 down to the MDN -->
+  <g class="grp" data-step="8">
+    <path class="hwire" d="M962,130 L986,130 L986,322 L160,322 L160,352" marker-end="url(#arrh)"/>
+    <text class="h-t" x="600" y="316" text-anchor="middle" font-size="14" font-weight="bold">only the final memory h₅ goes to the MDN</text>
+  </g>
 
-  <div class="hlab reveal" data-step="3" style="left:274px; top:110px">h<sub>1</sub></div>
-  <div class="hlab reveal" data-step="4" style="left:464px; top:110px">h<sub>2</sub></div>
-  <div class="hlab reveal" data-step="5" style="left:654px; top:110px">h<sub>3</sub></div>
-  <div class="hlab reveal" data-step="6" style="left:844px; top:110px">h<sub>4</sub></div>
-  <div class="hlab reveal" data-step="7" style="left:1040px; top:112px; font-size:13px">h<sub>5</sub> (128)</div>
+  <!-- ================= 7: the data ================= -->
+  <g class="grp" data-step="7">
+    <rect class="card" x="325" y="342" width="665" height="290" rx="12" stroke-width="1.5"/>
+    <text class="lbl" x="345" y="368" font-size="16" font-weight="bold">Where did the car end up one step later? 200 past drives at this fork</text>
+    <g id="hist"></g>
+    <!-- axis and road strip -->
+    <line x1="360" y1="574" x2="960" y2="574" class="wire"/>
+    <g id="strip"></g>
+    <text class="mut" x="660" y="626" text-anchor="middle" font-size="13">sideways position at the next timestep</text>
+  </g>
 
-  <div class="chip reveal" data-step="2" style="left:125px; top:176px; width:140px">Great</div>
-  <div class="chip reveal" data-step="3" style="left:315px; top:176px; width:140px">food</div>
-  <div class="chip reveal" data-step="4" style="left:505px; top:176px; width:140px">but</div>
-  <div class="chip reveal" data-step="5" style="left:695px; top:176px; width:140px">slow</div>
-  <div class="chip reveal" data-step="6" style="left:885px; top:176px; width:140px">service</div>
+  <!-- ================= 8: the MDN head ================= -->
+  <g class="grp" data-step="8">
+    <rect class="mdn" x="20" y="354" width="290" height="190" rx="12" stroke-width="2.5"/>
+    <text class="mdn-t" x="38" y="380" font-size="17" font-weight="bold">MDN = one linear layer</text>
+    <text class="lbl" x="38" y="403" font-size="14">h₅ (64 numbers) → 3 × K numbers</text>
+    <text class="mut" x="38" y="424" font-size="13">for each bump: a weight, a mean, a std</text>
+    <g id="params"></g>
+  </g>
 
-  <div class="tlabel reveal" data-step="2" style="left:165px; top:216px">T1</div>
-  <div class="tlabel reveal" data-step="3" style="left:355px; top:216px">T2</div>
-  <div class="tlabel reveal" data-step="4" style="left:545px; top:216px">T3</div>
-  <div class="tlabel reveal" data-step="5" style="left:735px; top:216px">T4</div>
-  <div class="tlabel reveal" data-step="6" style="left:925px; top:216px">T5</div>
+  <!-- ================= 9: the fitted curve ================= -->
+  <g class="grp" data-step="9">
+    <g id="curveG"></g>
+    <path class="mwire" d="M310,450 L322,450" marker-end="url(#arrm)"/>
+    <g id="fitG"></g>
+  </g>
 
-  <div class="note reveal" data-step="2" style="left:120px; top:250px; width:640px">
-    Time runs left to right. Each memory h is a vector of <b>128 numbers</b>, and its size stays the same across the whole sentence. An output at each step is possible, but here we only use the final memory.
-  </div>
+  <!-- ================= 10: samples ================= -->
+  <g class="grp" data-step="10">
+    <g id="samples"></g>
+    <text id="medCount" x="660" y="446" text-anchor="middle" font-size="14" font-weight="bold" class="med-t"></text>
+  </g>
 
-  <div class="mdn reveal" data-step="7" style="left:398px; top:324px; width:354px; height:124px">
-    <div class="t">MDN = one Linear layer</div>
-    <div class="lin"><b>128</b> numbers (h<sub>5</sub>) &nbsp;&rarr;&nbsp; <b>3 &times; K</b> numbers</div>
-    <div class="s" style="margin-top:4px">K means, K log-variances, K weights. It is a single linear layer, not a complex model. The RNN cell did the real work of building h.</div>
-  </div>
+  <!-- controls (from step 9) -->
+  <g class="grp" data-step="9">
+    <foreignObject x="20" y="556" width="300" height="96">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl">
+        <span>K =</span>
+        <button class="kb" data-k="1">1</button><button class="kb active" data-k="2">2</button><button class="kb" data-k="3">3</button>
+        <span style="width:100%"></span>
+        <span>temperature <b id="tval">1.00</b></span><input type="range" id="temp" min="0.3" max="2" step="0.05" value="1"/>
+      </div>
+    </foreignObject>
+  </g>
+  <g class="grp" data-step="10">
+    <foreignObject x="20" y="640" width="300" height="50">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl"><button class="draw" id="drawBtn">Draw 50 samples</button></div>
+    </foreignObject>
+  </g>
 
-  <div class="panel reveal" data-step="8" style="position:absolute; left:0; top:0; width:1120px; height:800px">
-    <div class="lab" style="left:300px; top:476px">Distribution over sentiment for this sentence <span style="font-weight:400; color:#9a6a90">(illustrative)</span></div>
-    <svg id="sentPlot" viewBox="0 0 520 206" style="position:absolute; left:300px; top:498px; width:520px; height:206px"></svg>
-    <div class="krow" style="left:300px; top:714px">
-      <span style="font-weight:700; color:#374151; font-size:13px">K =</span>
-      <button class="kbtn" data-k="1">1</button>
-      <button class="kbtn active" data-k="2">2</button>
-      <button class="kbtn" data-k="3">3</button>
-      <button class="kbtn" data-k="4">4</button>
-      <button class="kbtn" data-k="5">5</button>
-      <span style="font-size:11px; color:#9aa2af; margin-left:6px">how many bumps the model may use</span>
-    </div>
-    <div class="trow" style="left:300px; top:750px">
-      <label for="sentTemp" style="font-weight:700; color:#7a2f6a">temperature &tau; = <span id="sentTval">1.00</span></label>
-      <input id="sentTemp" type="range" min="0.3" max="2" step="0.05" value="1">
-      <button id="sentDraw" class="kbtn" style="margin-left:12px">Draw a sample</button>
-    </div>
-    <div id="sentOne" style="position:absolute; left:300px; top:784px; width:500px; font-size:12px; color:#8a5a10; font-weight:600"></div>
-    <div class="legend" id="sentLegend" style="left:852px; top:476px; width:250px"></div>
-    <div class="readout" id="sentReadout" style="left:852px; top:648px; width:250px"></div>
-    <div class="tfb" id="sentTempFb" style="left:852px; top:744px; width:250px"></div>
-    <div class="cap" id="sentCap" style="left:300px; top:812px; width:520px"></div>
-  </div>
+  <!-- ================= 11: the bridge ================= -->
+  <g class="grp" data-step="11">
+    <rect x="325" y="640" width="665" height="54" rx="12" style="fill:var(--primary)"/>
+    <text x="657" y="664" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--primaryink)">In the world model, the same head predicts each of the 32 numbers of the next z,</text>
+    <text x="657" y="684" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--primaryink)">at every timestep, with K = 5 bumps. Same idea, same reason: the road can branch.</text>
+  </g>
 
-</div>
+  <!-- ================= PART 1: what is an MDN? (intro steps 1-7) ================= -->
+  <g transform="translate(0,56)">
+  <!-- the question (steps 1-6) -->
+  <g class="igrp" data-on="2,3,4,5,6">
+    <rect class="card" x="20" y="20" width="330" height="120" rx="14" style="stroke:var(--cell-stroke)" stroke-width="3"/>
+    <text class="mut" x="40" y="46" font-size="13" font-weight="bold" letter-spacing="1.5">THE QUESTION</text>
+    <text class="lbl" x="40" y="80" font-size="18" font-weight="bold">You leave for work at 8:00 AM.</text>
+    <text x="40" y="118" font-size="24" font-weight="900" style="fill:var(--cell-stroke)">How long is the drive?</text>
+  </g>
+  <!-- step 1 only: two ways to answer -->
+  <g class="igrp" data-on="1">
+    <rect class="card" x="290" y="6" width="420" height="140" rx="16" style="stroke:var(--cell-stroke)" stroke-width="3"/>
+    <text class="mut" x="500" y="36" text-anchor="middle" font-size="14" font-weight="bold" letter-spacing="1.5">THE QUESTION</text>
+    <text class="lbl" x="500" y="76" text-anchor="middle" font-size="22" font-weight="bold">You leave for work at 8:00 AM.</text>
+    <text x="500" y="122" text-anchor="middle" font-size="32" font-weight="900" style="fill:var(--cell-stroke)">How long is the drive?</text>
+    <path class="wire" d="M500,148 L500,190 L300,190 L300,232" stroke-width="3" marker-end="url(#arr)"/>
+    <path class="wire" d="M500,190 L700,190 L700,232" stroke-width="3" marker-end="url(#arr)"/>
+    <text class="mut" x="500" y="214" text-anchor="middle" font-size="15" font-weight="bold">two ways a network could answer</text>
+    <rect class="cell" x="180" y="240" width="240" height="78" rx="14" stroke-width="3"/>
+    <text class="cell-t" x="300" y="268" text-anchor="middle" font-size="14" font-weight="bold" letter-spacing="1.5">OPTION 1</text>
+    <text class="cell-t" x="300" y="300" text-anchor="middle" font-size="24" font-weight="bold">regular network</text>
+    <rect class="mdnbig" x="580" y="240" width="240" height="78" rx="14"/>
+    <text class="mdnbig-t" x="700" y="268" text-anchor="middle" font-size="14" font-weight="bold" letter-spacing="1.5">OPTION 2</text>
+    <text class="mdnbig-t" x="700" y="302" text-anchor="middle" font-size="28" font-weight="900">MDN</text>
+    <path class="wire" d="M300,320 L300,358" stroke-width="3" marker-end="url(#arr)"/>
+    <path class="mwire" d="M700,320 L700,358" stroke-width="3.5" marker-end="url(#arrm)"/>
+    <rect class="card" x="180" y="364" width="240" height="96" rx="14" style="stroke:var(--median)" stroke-width="2.5"/>
+    <text class="med-t" x="300" y="402" text-anchor="middle" font-size="24" font-weight="900">one number</text>
+    <text class="mut" x="300" y="430" text-anchor="middle" font-size="15">a single guess, in minutes</text>
+    <rect class="mdn" x="580" y="364" width="240" height="96" rx="14" stroke-width="2.5"/>
+    <path class="curve" d="M600,424 C620,424 628,374 642,374 C656,374 662,422 690,422 C716,422 722,394 738,394 C754,394 764,424 800,424"/>
+    <text class="mdn-t" x="700" y="448" text-anchor="middle" font-size="14" font-weight="bold">a few bumps, each with a chance</text>
+  </g>
+
+  <!-- the 100 mornings (steps 2,3,5,6) -->
+  <g class="igrp" data-on="2,3,5,6">
+    <rect class="card" x="365" y="20" width="615" height="540" rx="12" stroke-width="1.5"/>
+    <text class="lbl" x="385" y="48" font-size="17" font-weight="bold">The last 100 mornings: how long the drive took</text>
+    <g id="iHist"></g>
+    <line x1="395" y1="500" x2="955" y2="500" class="wire"/>
+    <g id="iAxis"></g>
+    <text class="mut" x="675" y="544" text-anchor="middle" font-size="14">minutes</text>
+    <g id="iLabels"></g>
+  </g>
+  <g class="igrp" data-on="2,3,6"><g id="iMean"></g></g>
+
+  <!-- OPTION 1 (steps 2-3) -->
+  <g class="igrp" data-on="2,3">
+    <text class="cell-t" x="20" y="172" font-size="14" font-weight="bold" letter-spacing="1.5">OPTION 1</text>
+    <rect class="cell" x="20" y="182" width="170" height="60" rx="12" stroke-width="2.5"/>
+    <text class="cell-t" x="105" y="218" text-anchor="middle" font-size="17" font-weight="bold">regular network</text>
+    <path class="wire" d="M192,212 L210,212" marker-end="url(#arr)"/>
+    <rect class="card" x="216" y="186" width="134" height="52" rx="10" style="stroke:var(--median)" stroke-width="3"/>
+    <text id="iMeanChip" class="med-t" x="283" y="221" text-anchor="middle" font-size="24" font-weight="900"></text>
+    <text class="mut" x="20" y="266" font-size="14">one number out: the average of all mornings</text>
+  </g>
+  <g class="igrp" data-on="3">
+    <rect class="card" x="20" y="288" width="330" height="272" rx="14" style="stroke:var(--median)" stroke-width="3"/>
+    <text class="med-t" x="40" y="320" font-size="19" font-weight="900" id="iProbTitle"></text>
+    <g id="iProb"></g>
+  </g>
+
+  <!-- OPTION 2 (steps 4-6) -->
+  <g class="igrp" data-on="4,5,6">
+    <text class="mdn-t" x="20" y="172" font-size="14" font-weight="bold" letter-spacing="1.5">OPTION 2</text>
+    <rect class="mdnbig" x="20" y="182" width="170" height="64" rx="12"/>
+    <text class="mdnbig-t" x="105" y="216" text-anchor="middle" font-size="28" font-weight="900">MDN</text>
+    <text class="mdnbig-t" x="105" y="236" text-anchor="middle" font-size="11" font-weight="bold">Mixture Density Network</text>
+    <path class="mwire" d="M192,214 L210,214" stroke-width="3.5" marker-end="url(#arrm)"/>
+    <rect class="mdn" x="216" y="188" width="134" height="52" rx="10" stroke-width="2.5"/>
+    <text id="iBumps" class="mdn-t" x="283" y="222" text-anchor="middle" font-size="20" font-weight="bold"></text>
+    <foreignObject x="20" y="252" width="330" height="48">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="font-size:16px; font-weight:700">
+        <span>First, choose K:</span>
+        <button class="kb ikb" data-k="1">1</button><button class="kb ikb active" data-k="2">2</button><button class="kb ikb" data-k="3">3</button>
+      </div>
+    </foreignObject>
+  </g>
+  <g class="igrp" data-on="5,6">
+    <g id="iCurve"></g>
+    <g id="iTable"></g>
+  </g>
+  <g class="igrp" data-on="6">
+    <foreignObject x="700" y="24" width="270" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="iDraw">Sample 20 mornings</button></div>
+    </foreignObject>
+    <g id="iSamples"></g>
+    <text id="iLast" class="good-t" x="955" y="86" text-anchor="end" font-size="15" font-weight="bold"></text>
+    <rect class="card" x="20" y="400" width="330" height="160" rx="14" style="stroke:var(--good)" stroke-width="3"/>
+    <text class="good-t" x="40" y="428" font-size="17" font-weight="900">Why this beats the average</text>
+    <g id="iWhy"></g>
+  </g>
+
+  </g>
+  <!-- step 7: turn any network into an MDN -->
+  <g class="igrp" data-on="7">
+    <text class="lbl" x="500" y="40" text-anchor="middle" font-size="24" font-weight="900">Turn any network into an MDN: keep the body, swap the head</text>
+    <!-- row 1 -->
+    <text class="cell-t" x="40" y="88" font-size="15" font-weight="bold" letter-spacing="1.5">REGULAR NETWORK</text>
+    <rect class="card" x="40" y="100" width="140" height="70" rx="12" stroke-width="2"/>
+    <text class="lbl" x="110" y="130" text-anchor="middle" font-size="16" font-weight="bold">input</text>
+    <text class="mut" x="110" y="152" text-anchor="middle" font-size="13">8:00 AM, weekday</text>
+    <path class="wire" d="M182,135 L204,135" marker-end="url(#arr)"/>
+    <rect class="cell" x="210" y="96" width="190" height="78" rx="12" stroke-width="2.2"/>
+    <g id="body1"></g>
+    <path class="wire" d="M402,135 L428,135" marker-end="url(#arr)"/>
+    <circle cx="448" cy="135" r="15" style="fill:var(--median)"/>
+    <text class="mut" x="448" y="170" text-anchor="middle" font-size="12">1 output</text>
+    <path class="wire" d="M465,135 L492,135" marker-end="url(#arr)"/>
+    <rect class="card" x="498" y="112" width="130" height="46" rx="10" style="stroke:var(--median)" stroke-width="2.5"/>
+    <text class="med-t" x="563" y="142" text-anchor="middle" font-size="20" font-weight="bold">28 min</text>
+    <text class="lbl" x="660" y="130" font-size="15" font-weight="bold">trained with squared error</text>
+    <text class="mut" x="660" y="152" font-size="14">(y - prediction)², so it lands on the average</text>
+    <line x1="40" y1="200" x2="960" y2="200" style="stroke:var(--cardline)" stroke-width="2" stroke-dasharray="6 6"/>
+    <!-- row 2 -->
+    <text class="mdn-t" x="40" y="236" font-size="15" font-weight="bold" letter-spacing="1.5">MDN: SAME BODY, NEW HEAD</text>
+    <rect class="card" x="40" y="320" width="140" height="70" rx="12" stroke-width="2"/>
+    <text class="lbl" x="110" y="350" text-anchor="middle" font-size="16" font-weight="bold">input</text>
+    <text class="mut" x="110" y="372" text-anchor="middle" font-size="13">8:00 AM, weekday</text>
+    <path class="wire" d="M182,355 L204,355" marker-end="url(#arr)"/>
+    <rect class="cell" x="210" y="316" width="190" height="78" rx="12" stroke-width="2.2"/>
+    <g id="body2"></g>
+    <path class="wire" d="M402,355 L424,355" marker-end="url(#arr)"/>
+    <rect x="430" y="250" width="36" height="210" rx="18" style="fill:var(--mdn-fill);stroke:var(--mdn-stroke)" stroke-width="2"/>
+    <circle cx="448" cy="270" r="10" style="fill:var(--gold)"/><circle cx="448" cy="298" r="10" style="fill:var(--cell-stroke)"/><circle cx="448" cy="326" r="10" style="fill:var(--curve)"/>
+    <circle cx="448" cy="384" r="10" style="fill:var(--gold)"/><circle cx="448" cy="412" r="10" style="fill:var(--cell-stroke)"/><circle cx="448" cy="440" r="10" style="fill:var(--curve)"/>
+    <text class="mdn-t" x="448" y="480" text-anchor="middle" font-size="13" font-weight="bold">K = 2 → 2 × 3 = 6 outputs</text>
+    <path d="M468,270 L488,270 L488,296 L506,296" class="mwire" marker-end="url(#arrm)"/>
+    <path d="M468,298 L506,298" class="mwire"/><path d="M468,326 L488,326 L488,300" class="mwire"/>
+    <path d="M468,384 L488,384 L488,410 L506,410" class="mwire" marker-end="url(#arrm)"/>
+    <path d="M468,412 L506,412" class="mwire"/><path d="M468,440 L488,440 L488,414" class="mwire"/>
+    <g id="bumpCards"></g>
+    <path class="mwire" d="M724,298 L742,336" marker-end="url(#arrm)"/>
+    <path class="mwire" d="M724,412 L742,376" marker-end="url(#arrm)"/>
+    <rect class="mdn" x="748" y="262" width="212" height="186" rx="12" stroke-width="2.5"/>
+    <text class="mdn-t" x="854" y="288" text-anchor="middle" font-size="16" font-weight="bold">a mixture of 2 bumps</text>
+    <g id="convCurve"></g>
+    <text class="lbl" x="854" y="414" text-anchor="middle" font-size="13" font-weight="bold">trained with -log p(y)</text>
+    <text class="mut" x="854" y="434" text-anchor="middle" font-size="12">make the real answer likely</text>
+    <!-- recipe -->
+    <rect class="card" x="40" y="500" width="920" height="186" rx="14" style="stroke:var(--mdn-stroke)" stroke-width="2.5"/>
+    <text class="mdn-t" x="64" y="534" font-size="19" font-weight="900">Recipe: any network → MDN</text>
+    <g id="recipe"></g>
+  </g>
+
+  <!-- step 8: the world model input, alone -->
+  <g class="igrp" data-on="8" transform="translate(0,-196)">
+    <rect class="card" x="20" y="400" width="960" height="292" rx="12" stroke-width="1.5"/>
+    <text class="lbl" x="40" y="428" font-size="17" font-weight="bold">In the world model: where the RNN's input comes from (one timestep)</text>
+    <rect class="grass" x="40" y="470" width="96" height="74" rx="6"/>
+    <path class="road" d="M70,544 L82,470 L96,470 L108,544 Z"/>
+    <rect x="84" y="518" width="10" height="15" rx="2" fill="#c0392b" stroke="#ffffff" stroke-width="1.2"/>
+    <text class="lbl" x="88" y="564" text-anchor="middle" font-size="13" font-weight="bold">frame at time t</text>
+    <text class="mut" x="88" y="582" text-anchor="middle" font-size="12">64×64 image</text>
+    <path class="wire" d="M138,507 L162,507" marker-end="url(#arr)"/>
+    <rect class="card" x="168" y="482" width="96" height="50" rx="10" style="stroke:var(--cell-stroke)" stroke-width="2"/>
+    <text class="cell-t" x="216" y="504" text-anchor="middle" font-size="14" font-weight="bold">VAE</text>
+    <text class="cell-t" x="216" y="522" text-anchor="middle" font-size="12">encoder</text>
+    <path class="wire" d="M266,507 L290,507" marker-end="url(#arr)"/>
+    <rect class="chip" x="296" y="482" width="122" height="46" rx="8" stroke-width="1.8"/>
+    <text class="chip-t" x="357" y="501" text-anchor="middle" font-size="15" font-weight="bold">z<tspan font-size="11" dy="4">t</tspan><tspan dy="-4" font-size="12" font-weight="normal">  32 numbers</tspan></text>
+    <text class="chip-t" x="357" y="519" text-anchor="middle" font-size="11">what the car sees</text>
+    <rect class="chip" x="296" y="538" width="122" height="46" rx="8" stroke-width="1.8"/>
+    <text class="chip-t" x="357" y="557" text-anchor="middle" font-size="15" font-weight="bold">a<tspan font-size="11" dy="4">t</tspan><tspan dy="-4" font-size="12" font-weight="normal">  3 numbers</tspan></text>
+    <text class="chip-t" x="357" y="575" text-anchor="middle" font-size="11">steer, gas, brake</text>
+    <rect class="chip" x="296" y="594" width="122" height="46" rx="8" stroke-width="1.8" style="stroke:var(--median)"/>
+    <text class="chip-t" x="357" y="613" text-anchor="middle" font-size="15" font-weight="bold">r<tspan font-size="11" dy="4">t</tspan><tspan dy="-4" font-size="12" font-weight="normal">  1 number</tspan></text>
+    <text class="chip-t" x="357" y="631" text-anchor="middle" font-size="11">the last reward</text>
+    <path class="wire" d="M420,505 L438,505 L438,546 L450,546" marker-end="url(#arr)"/>
+    <path class="wire" d="M420,561 L450,561" marker-end="url(#arr)"/>
+    <path class="wire" d="M420,617 L438,617 L438,576 L450,576" marker-end="url(#arr)"/>
+    <rect class="chip" x="456" y="530" width="132" height="58" rx="8" stroke-width="2.4"/>
+    <text class="chip-t" x="522" y="554" text-anchor="middle" font-size="14" font-weight="bold">x<tspan font-size="10" dy="4">t</tspan><tspan dy="-4"> = z</tspan><tspan font-size="10" dy="4">t</tspan><tspan dy="-4"> + a</tspan><tspan font-size="10" dy="4">t</tspan><tspan dy="-4"> + r</tspan><tspan font-size="10" dy="4">t</tspan></text>
+    <text class="chip-t" x="522" y="575" text-anchor="middle" font-size="12">36 numbers in</text>
+    <path class="wire" d="M590,559 L606,559" marker-end="url(#arr)"/>
+    <rect class="cell" x="612" y="527" width="104" height="64" rx="10" stroke-width="2.2"/>
+    <text class="cell-t" x="664" y="555" text-anchor="middle" font-size="15" font-weight="bold">RNN cell</text>
+    <text class="cell-t" x="664" y="575" text-anchor="middle" font-size="12">memory h</text>
+    <path class="hwire" d="M664,480 L664,521" marker-end="url(#arrh)"/>
+    <text class="h-t" x="664" y="472" text-anchor="middle" font-size="13" font-weight="bold">h<tspan font-size="10" dy="3">t-1</tspan><tspan dy="-3"> (memory so far)</tspan></text>
+    <path class="hwire" d="M718,559 L736,559" marker-end="url(#arrh)"/>
+    <text class="h-t" x="727" y="550" text-anchor="middle" font-size="12" font-weight="bold">h<tspan font-size="9" dy="3">t</tspan></text>
+    <rect class="mdnbig" x="742" y="527" width="84" height="64" rx="12"/>
+    <text class="mdnbig-t" x="784" y="566" text-anchor="middle" font-size="20" font-weight="900">MDN</text>
+    <path class="mwire" d="M828,559 L840,559" stroke-width="3.5" marker-end="url(#arrm)"/>
+    <rect class="mdn" x="846" y="512" width="122" height="94" rx="10" stroke-width="2"/>
+    <text class="mdn-t" x="907" y="536" text-anchor="middle" font-size="14" font-weight="bold">next z<tspan font-size="10" dy="4">t+1</tspan></text>
+    <text class="mdn-t" x="907" y="558" text-anchor="middle" font-size="12">5 bumps for each</text>
+    <text class="mdn-t" x="907" y="575" text-anchor="middle" font-size="12">of the 32 numbers</text>
+    <text class="mdn-t" x="907" y="594" text-anchor="middle" font-size="12">+ the next reward</text>
+    <rect x="40" y="646" width="920" height="36" rx="10" style="fill:var(--primary)"/>
+    <text x="500" y="669" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--primaryink)">Up next in Part 2: the same chain, with x shrunk to one number we can see, the car's sideways position.</text>
+  </g>
+</svg>
 </div>
 
 <div class="bar">
   <button id="back">&#8592; Back</button>
   <div class="prog">
-    <div class="count" id="count">Step 0 of 8</div>
+    <div class="count" id="count">Ready</div>
     <div class="cue" id="cue"></div>
     <div class="dots" id="dots"></div>
   </div>
   <button id="next" class="primary">Next &#8594;</button>
+  <button class="ghost" id="skip">Skip to Part 2</button>
   <button class="ghost" id="reset">Reset</button>
   <button class="ghost" id="all">Reveal all</button>
   <button class="ghost" id="fs">Full screen</button>
 </div>
 
 <script>
-  var TOTAL = 8;
-  var cues = [
-    "Press Next (or the right arrow) to begin",
-    "We read the sentence one word at a time, left to right in time. The RNN keeps a running memory h, a vector of 128 numbers, and it starts empty (h<sub>0</sub>).",
-    "Time T1: word 1 enters the cell from below, together with the empty memory h<sub>0</sub>. The cell mixes them with its learned weights and outputs a new memory h<sub>1</sub>, still 128 numbers. An output here is possible, but we only need the final memory.",
-    "Time T2: word 2 enters and combines with h<sub>1</sub> to give h<sub>2</sub>.",
-    "Time T3: word 3 is 'but', the pivot. With h<sub>2</sub> it gives h<sub>3</sub>, and the memory starts to hold competing sentiment.",
-    "Time T4: word 4 and h<sub>3</sub> give h<sub>4</sub>.",
-    "Time T5: word 5 and h<sub>4</sub> give h<sub>5</sub>, the final memory, a 128-number summary of the whole sentence.",
-    "Only the final memory h<sub>5</sub> is passed on, from the side of the last cell. The MDN is just one linear layer: it maps those 128 numbers to 3 &times; K outputs, the K means, K log-variances, and K weights. Not a complex model.",
-    "Pick K, how many bumps the model may use, and drag temperature. With K = 1 it blends the sentence into one average bump; with more, it keeps the positive (food) and negative (service) readings apart. The gold marker is one sentiment value sampled from the distribution."
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function $(id){ return document.getElementById(id); }
+  function E(tag,attrs,parent,text){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(text!==undefined) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+
+  /* ---------- theme ---------- */
+  var themeSel=$('theme');
+  function setTheme(v){ document.body.setAttribute('data-theme',v); themeSel.value=v; try{ localStorage.setItem('wm-theme',v); }catch(e){} }
+  try{ var saved=localStorage.getItem('wm-theme'); if(saved) setTheme(saved); }catch(e){}
+  themeSel.onchange=function(){ setTheme(themeSel.value); };
+
+  /* ---------- RNN cells (steps 2-6) ---------- */
+  var XS=[-0.04,0.03,-0.02,0.04,0.01];
+  var cellsG=$('cells'), carG=$('carmarks');
+  var CX=[330,460,590,720,850], CW=112;
+  for(var i=0;i<5;i++){
+    var g=E('g',{'class':'grp','data-step':String(i+2)},cellsG);
+    // incoming memory arrow
+    var x0=(i===0?309:CX[i-1]+CW), x1=CX[i]-4;
+    E('path',{'class':'hwire',d:'M'+x0+',130 L'+x1+',130','marker-end':'url(#arrh)'},g);
+    if(i>0) E('text',{'class':'h-t',x:(x0+x1)/2,y:120,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'h'+'₀₁₂₃₄₅'[i]);
+    E('rect',{'class':'cell',x:CX[i],y:98,width:CW,height:64,rx:10,'stroke-width':2.2},g);
+    E('text',{'class':'cell-t',x:CX[i]+CW/2,y:123,'text-anchor':'middle','font-size':15,'font-weight':'bold'},g,'RNN cell');
+    E('text',{'class':'cell-t',x:CX[i]+CW/2,y:145,'text-anchor':'middle','font-size':12},g,'x'+'₁₂₃₄₅'[i]+' + h'+'₀₁₂₃₄'[i]+' → h'+'₁₂₃₄₅'[i]);
+    // input chip
+    E('path',{'class':'wire',d:'M'+(CX[i]+CW/2)+',200 L'+(CX[i]+CW/2)+',166','marker-end':'url(#arr)'},g);
+    E('rect',{'class':'chip',x:CX[i]+6,y:202,width:CW-12,height:34,rx:8,'stroke-width':1.8},g);
+    E('text',{'class':'chip-t',x:CX[i]+CW/2,y:224,'text-anchor':'middle','font-size':15,'font-weight':'bold'},g,'x'+'₁₂₃₄₅'[i]+' = '+(XS[i]>=0?'+':'')+XS[i].toFixed(2));
+    E('text',{'class':'mut',x:CX[i]+CW/2,y:256,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'t = '+(i+1));
+    // car mark on the map
+    var cg=E('g',{'class':'grp','data-step':String(i+2)},carG);
+    var cy=280-i*30, cx=120+XS[i]*120;
+    E('rect',{x:cx-6,y:cy-9,width:12,height:18,rx:3,fill:'#c0392b',stroke:'#ffffff','stroke-width':1.5},cg);
+    E('text',{x:cx+12,y:cy+4,'font-size':11,'font-weight':'bold',fill:'#ffffff'},cg,'t'+(i+1));
+  }
+  // what x is (shows with the first cell)
+  (function(){ var g=E('g',{'class':'grp','data-step':'2'},cellsG);
+    E('text',{'class':'lbl',x:646,y:284,'text-anchor':'middle','font-size':14,'font-weight':'bold'},g,"Here x = the car's sideways position (one number). In the world model, x = z + a + r (36 numbers).");
+  })();
+  // final memory label
+  (function(){ var g=E('g',{'class':'grp','data-step':'6'},cellsG);
+    E('path',{'class':'hwire',d:'M962,130 L978,130'},g);
+    E('text',{'class':'h-t',x:962,y:84,'text-anchor':'end','font-size':13,'font-weight':'bold'},g,'h₅: a summary of the whole approach');
+  })();
+
+  /* ---------- data: 200 past drives ---------- */
+  var seed=11; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+  function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  var DATA=[]; for(var n=0;n<200;n++){ var left=rnd()<0.62; DATA.push(left? -0.62+0.11*gauss() : 0.66+0.11*gauss()); }
+  var XMIN=-1, XMAX=1, PX0=360, PX1=960, BASE=574, TOP=388;
+  function sx(v){ return PX0+(v-XMIN)/(XMAX-XMIN)*(PX1-PX0); }
+  var NB=40, bw=(XMAX-XMIN)/NB, counts=[]; for(var b=0;b<NB;b++) counts.push(0);
+  DATA.forEach(function(v){ var b=Math.floor((v-XMIN)/bw); if(b>=0&&b<NB) counts[b]++; });
+  var cmax=Math.max.apply(null,counts), YSCALE=(BASE-TOP-8)/(cmax*1.25);
+  (function(){ var g=$('hist');
+    for(var b=0;b<NB;b++){ if(!counts[b]) continue; var h=counts[b]*YSCALE;
+      E('rect',{'class':'hist',x:sx(XMIN+b*bw)+1,y:BASE-h,width:(PX1-PX0)/NB-2,height:h,rx:2},g); }
+    var s=$('strip');
+    E('rect',{'class':'road',x:sx(-0.92),y:580,width:sx(-0.33)-sx(-0.92),height:20,rx:4},s);
+    E('rect',{x:sx(-0.3),y:580,width:sx(0.3)-sx(-0.3),height:20,rx:4,fill:'url(#hatch)'},s);
+    E('rect',{'class':'road',x:sx(0.33),y:580,width:sx(0.92)-sx(0.33),height:20,rx:4},s);
+    E('text',{x:sx(-0.62),y:595,'text-anchor':'middle','font-size':12,'font-weight':'bold',fill:'#ffffff'},s,'left road');
+    E('rect',{x:sx(0)-66,y:582,width:132,height:17,rx:8,style:'fill:var(--card);stroke:var(--cell-stroke)','stroke-width':1.5},s);
+    E('text',{'class':'c-t',x:sx(0),y:595,'text-anchor':'middle','font-size':12,'font-weight':'bold'},s,'median: no car here');
+    E('text',{x:sx(0.62),y:595,'text-anchor':'middle','font-size':12,'font-weight':'bold',fill:'#ffffff'},s,'right road');
+    E('text',{'class':'mut',x:sx(-1),y:614,'text-anchor':'middle','font-size':12},s,'-1');
+    E('text',{'class':'mut',x:sx(0),y:614,'text-anchor':'middle','font-size':12},s,'0');
+    E('text',{'class':'mut',x:sx(1),y:614,'text-anchor':'middle','font-size':12},s,'+1');
+  })();
+
+  /* ---------- fitting K bumps to the data (EM) ---------- */
+  function pdf(x,m,s){ return Math.exp(-0.5*Math.pow((x-m)/s,2))/(s*Math.sqrt(2*Math.PI)); }
+  function fit(K){
+    var srt=DATA.slice().sort(function(a,b){return a-b;}), comps=[];
+    for(var k=0;k<K;k++){ comps.push({w:1/K, m:srt[Math.floor((k+0.5)/K*srt.length)], s:0.3}); }
+    for(var it=0;it<200;it++){
+      var R=DATA.map(function(x){ var p=comps.map(function(c){return c.w*pdf(x,c.m,c.s);}), z=p.reduce(function(a,b){return a+b;},0)||1e-300; return p.map(function(v){return v/z;}); });
+      comps=comps.map(function(c,k){ var nk=0,mu=0,va=0; R.forEach(function(r,i){ nk+=r[k]; mu+=r[k]*DATA[i]; }); mu/=nk;
+        R.forEach(function(r,i){ va+=r[k]*Math.pow(DATA[i]-mu,2); }); return {w:nk/DATA.length, m:mu, s:Math.max(0.03,Math.sqrt(va/nk))}; });
+    }
+    comps.sort(function(a,b){return a.m-b.m;});
+    var ll=DATA.reduce(function(a,x){ return a+Math.log(comps.reduce(function(s,c){return s+c.w*pdf(x,c.m,c.s);},0)); },0)/DATA.length;
+    return {comps:comps, ll:ll};
+  }
+  var FITS={1:fit(1),2:fit(2),3:fit(3)};
+  function withTemp(comps,tau){
+    var lg=comps.map(function(c){return Math.log(c.w)/tau;}), mx=Math.max.apply(null,lg), ex=lg.map(function(v){return Math.exp(v-mx);}), S=ex.reduce(function(a,b){return a+b;},0);
+    return comps.map(function(c,i){ return {w:ex[i]/S, m:c.m, s:c.s*Math.sqrt(tau)}; });
+  }
+
+  var K=2, TAU=1;
+  function drawCurve(){
+    var g=$('curveG'); g.innerHTML='';
+    var comps=withTemp(FITS[K].comps,TAU), scale=DATA.length*bw*YSCALE;
+    function path(fn){ var d='M'; for(var i=0;i<=240;i++){ var x=XMIN+(XMAX-XMIN)*i/240, y=BASE-Math.min(fn(x)*scale,BASE-TOP+30); d+=(i?'L':'')+sx(x).toFixed(1)+','+y.toFixed(1)+' '; } return d; }
+    if(K>1) comps.forEach(function(c){ E('path',{'class':'comp',d:path(function(x){return c.w*pdf(x,c.m,c.s);})},g); });
+    E('path',{'class':'curve',d:path(function(x){ return comps.reduce(function(s,c){return s+c.w*pdf(x,c.m,c.s);},0); })},g);
+    if(K===1){ var m=comps[0].m; E('line',{x1:sx(m),y1:BASE,x2:sx(m),y2:TOP+30,style:'stroke:var(--median)','stroke-width':2,'stroke-dasharray':'4 4'},g);
+      E('text',{'class':'med-t',x:sx(m),y:TOP+24,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'peak lands in the median'); }
+    var lg=E('g',{},g);
+    E('line',{x1:345,y1:388,x2:375,y2:388,'class':'curve'},lg); E('text',{'class':'mut',x:381,y:392,'font-size':12,'font-weight':'bold'},lg,'full prediction (all bumps added)');
+    if(K>1){ E('line',{x1:590,y1:388,x2:620,y2:388,'class':'comp',style:'opacity:1'},lg); E('text',{'class':'mut',x:626,y:392,'font-size':12,'font-weight':'bold'},lg,'one bump'); }
+    if(K===3){ E('text',{'class':'mdn-t',x:sx(comps[0].m<0&&comps[1].m<0?-0.62:0.64),y:TOP+20,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'2 bumps share this road');
+      E('text',{'class':'mut',x:sx(0.02),y:486,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'K = 3: only two roads,'); E('text',{'class':'mut',x:sx(0.02),y:503,'text-anchor':'middle','font-size':13,'font-weight':'bold'},g,'so the extra bump doubles up');}
+    // parameter table in the MDN box
+    var p=$('params'); p.innerHTML='';
+    var names=comps.map(function(c){ return c.m<0?'left':'right'; });
+    if(K===1) names=['one bump']; else { var seen={}; names=names.map(function(nm){ var dup=names.filter(function(x){return x===nm;}).length>1; seen[nm]=(seen[nm]||0)+1; return dup? nm+' '+seen[nm] : nm; }); }
+    E('text',{'class':'mut',x:38,y:450,'font-size':12,'font-weight':'bold'},p,'bump');
+    E('text',{'class':'mut',x:130,y:450,'font-size':12,'font-weight':'bold'},p,'weight');
+    E('text',{'class':'mut',x:190,y:450,'font-size':12,'font-weight':'bold'},p,'mean');
+    E('text',{'class':'mut',x:250,y:450,'font-size':12,'font-weight':'bold'},p,'std');
+    comps.forEach(function(c,i){ var y=472+i*21;
+      E('text',{'class':'mdn-t',x:38,y:y,'font-size':14,'font-weight':'bold'},p,names[i]);
+      E('text',{'class':'lbl',x:130,y:y,'font-size':14},p,c.w.toFixed(2));
+      E('text',{'class':'lbl',x:190,y:y,'font-size':14},p,(c.m>=0?'+':'')+c.m.toFixed(2));
+      E('text',{'class':'lbl',x:250,y:y,'font-size':14},p,c.s.toFixed(2)); });
+    E('text',{'class':'mdn-t',x:38,y:536,'font-size':13,'font-weight':'bold'},p,'K = '+K+'  →  '+(3*K)+' numbers out');
+    // fit score
+    var f=$('fitG'); f.innerHTML='';
+    E('text',{'class':'mut',x:975,y:392,'text-anchor':'end','font-size':13,'font-weight':'bold'},f,'fit to the drives (higher is better)');
+    [1,2,3].forEach(function(k,i){ E('text',{x:975,y:412+i*18,'text-anchor':'end','font-size':14,'font-weight':k===K?'bold':'normal',
+      'class':k===K?'mdn-t':'mut'},f,'K = '+k+':  '+(FITS[k].ll>=0?'+':'')+FITS[k].ll.toFixed(2)); });
+    Array.prototype.forEach.call(document.querySelectorAll('.kb:not(.ikb)'),function(b){ b.classList.toggle('active',+b.dataset.k===K); });
+    $('tval').textContent=TAU.toFixed(2);
+  }
+
+  /* ---------- sampling ---------- */
+  var sampTimer=null;
+  function drawSamples(){
+    var g=$('samples'); g.innerHTML=''; if(sampTimer) clearInterval(sampTimer);
+    var comps=withTemp(FITS[K].comps,TAU), pts=[];
+    for(var i=0;i<50;i++){ var r=rnd(), acc=0, c=comps[comps.length-1]; for(var j=0;j<comps.length;j++){ acc+=comps[j].w; if(r<=acc){ c=comps[j]; break; } }
+      pts.push(Math.max(-0.99,Math.min(0.99,c.m+c.s*gauss()))); }
+    var i=0, med=0;
+    sampTimer=setInterval(function(){
+      if(i>=pts.length){ clearInterval(sampTimer); return; }
+      var v=pts[i], a=Math.abs(v), inMed=!(a>0.33 && a<0.92); if(inMed) med++;
+      E('circle',{cx:sx(v),cy:BASE-6-(i%6)*7,r:4.5,style:'fill:'+(inMed?'var(--median)':'var(--good)'),stroke:'#ffffff','stroke-width':1},g);
+      $('medCount').textContent='off the road: '+med+' of '+(i+1);
+      i++;
+    },30);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.kb:not(.ikb)'),function(b){ b.onclick=function(){ K=+b.dataset.k; drawCurve(); $('samples').innerHTML=''; $('medCount').textContent=''; }; });
+  $('temp').oninput=function(e){ TAU=+e.target.value; drawCurve(); };
+  $('drawBtn').onclick=drawSamples;
+
+
+  /* ---------- PART 1: commute example ---------- */
+  var seed2=7; function rnd2(){ seed2=(seed2*16807)%2147483647; return seed2/2147483647; }
+  function gauss2(){ var u=rnd2()||1e-9, v=rnd2(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  var COM=[]; for(var q=0;q<100;q++){ COM.push(rnd2()<0.65 ? 20+3*gauss2() : 45+5*gauss2()); }
+  var IX0=395, IX1=955, IBASE=500, ITOP=130, IMIN=10, IMAX=60;
+  function ix(v){ return IX0+(v-IMIN)/(IMAX-IMIN)*(IX1-IX0); }
+  var IC=[]; for(var b2=0;b2<50;b2++) IC.push(0);
+  COM.forEach(function(v){ var b=Math.floor(v-IMIN); if(b>=0&&b<50) IC[b]++; });
+  var IYS=(IBASE-ITOP)/Math.max.apply(null,IC);
+  (function(){ var g=$('iHist'), bwp=(IX1-IX0)/50;
+    IC.forEach(function(c,b){ if(c) E('rect',{'class':'hist',x:ix(IMIN+b)+1,y:IBASE-c*IYS,width:bwp-2,height:c*IYS,rx:2},g); });
+    var L=$('iLabels'); [[10,32,'clear road',20],[33,60,'traffic jam',45]].forEach(function(r){ var mx=0;
+      for(var b=r[0]-IMIN;b<r[1]-IMIN;b++){ if(IC[b]>mx) mx=IC[b]; }
+      E('text',{'class':'lbl',x:ix(r[3]),y:IBASE-mx*IYS-12,'text-anchor':'middle','font-size':15,'font-weight':'bold'},L,r[2]); });
+    var a=$('iAxis'); [10,20,30,40,50,60].forEach(function(t){ E('text',{'class':'mut',x:ix(t),y:520,'text-anchor':'middle','font-size':13},a,String(t)); });
+  })();
+  var MEAN=COM.reduce(function(a,b){return a+b;},0)/COM.length, MR=Math.round(MEAN);
+  $('iMeanChip').textContent=MR+' min';
+  (function(){ var g=$('iMean');
+    E('line',{x1:ix(MEAN),y1:IBASE,x2:ix(MEAN),y2:ITOP+10,style:'stroke:var(--median)','stroke-width':3,'stroke-dasharray':'6 5'},g);
+    E('text',{'class':'med-t',x:ix(MEAN)+10,y:ITOP+70,'font-size':15,'font-weight':'bold'},g,'average: '+MR+' min');
+    E('text',{'class':'med-t',x:ix(MEAN)+10,y:ITOP+90,'font-size':15,'font-weight':'bold'},g,'almost never happens');
+  })();
+  // the problem with the average
+  var NEAR=COM.filter(function(v){return Math.abs(v-MEAN)<=3;}).length, JAM=COM.filter(function(v){return v>35;}).length;
+  $('iProbTitle').textContent='The problem with '+MR+' minutes';
+  function items(gid,list,y0,cls,gap){ gap=gap||74; var g=$(gid); g.innerHTML='';
+    list.forEach(function(it,i){ var y=y0+i*gap;
+      E('circle',{cx:50,cy:y-5,r:12,style:'fill:var('+cls+')'},g); E('text',{x:50,y:y,'text-anchor':'middle','font-size':14,'font-weight':'bold',style:'fill:var(--bg)'},g,String(i+1));
+      E('text',{'class':'lbl',x:72,y:y,'font-size':15,'font-weight':'bold'},g,it[0]);
+      E('text',{'class':'lbl',x:72,y:y+21,'font-size':15},g,it[1]); if(it[2]) E('text',{'class':'lbl',x:72,y:y+42,'font-size':15},g,it[2]); }); }
+  items('iProb',[
+    ['It almost never happens.','Only '+NEAR+' of 100 mornings came within','3 minutes of it.'],
+    ['It hides the jams.',JAM+' of 100 mornings took over 35 min.'],
+    ['It makes you late.','Trust it on a jam day and you arrive','about '+Math.round(45-MEAN)+' minutes late.']
+  ],358,'--median');
+  // fit K bumps (EM) to the mornings
+  function fitArr(arr,K){ var srt=arr.slice().sort(function(a,b){return a-b;}), comps=[];
+    for(var k=0;k<K;k++) comps.push({w:1/K, m:srt[Math.floor((k+0.5)/K*srt.length)], s:5});
+    for(var it=0;it<300;it++){
+      var R=arr.map(function(x){ var p=comps.map(function(c){return c.w*pdf(x,c.m,c.s);}), z=p.reduce(function(a,b){return a+b;},0)||1e-300; return p.map(function(v){return v/z;}); });
+      comps=comps.map(function(c,k){ var nk=0,mu=0,va=0; R.forEach(function(r,i){ nk+=r[k]; mu+=r[k]*arr[i]; }); mu/=nk;
+        R.forEach(function(r,i){ va+=r[k]*Math.pow(arr[i]-mu,2); }); return {w:nk/arr.length,m:mu,s:Math.max(1,Math.sqrt(va/nk))}; }); }
+    return comps.sort(function(a,b){return a.m-b.m;}); }
+  var IFITS={1:fitArr(COM,1),2:fitArr(COM,2),3:fitArr(COM,3)}, IK=2;
+  function iDrawK(){
+    var IF=IFITS[IK], g=$('iCurve'); g.innerHTML=''; var sc=COM.length*IYS;
+    function path(fn){ var d='M'; for(var i=0;i<=250;i++){ var x=IMIN+(IMAX-IMIN)*i/250; d+=(i?'L':'')+ix(x).toFixed(1)+','+(IBASE-fn(x)*sc).toFixed(1)+' '; } return d; }
+    if(IK>1) IF.forEach(function(c){ E('path',{'class':'comp',d:path(function(x){return c.w*pdf(x,c.m,c.s);})},g); });
+    E('path',{'class':'curve',d:path(function(x){ return IF.reduce(function(s,c){return s+c.w*pdf(x,c.m,c.s);},0); })},g);
+    $('iBumps').textContent=IK+(IK===1?' bump':' bumps');
+    var t=$('iTable'); t.innerHTML='';
+    [['weight','how likely','w-t',120],['mean','where','c-t',200],['std','how spread','s-t',275]].forEach(function(h){
+      E('text',{'class':h[2],x:h[3],y:318,'font-size':15,'font-weight':'bold'},t,h[0]);
+      E('text',{'class':'mut',x:h[3],y:332,'font-size':11},t,h[1]); });
+    var names=IK===1?['one bump']:(IK===2?['clear road','traffic jam']:['bump 1','bump 2','bump 3']);
+    IF.forEach(function(c,i){ var y=352+i*18;
+      E('text',{'class':'mdn-t',x:20,y:y,'font-size':15,'font-weight':'bold'},t,names[i]);
+      E('text',{'class':'lbl',x:120,y:y,'font-size':15,'font-weight':'bold'},t,Math.round(c.w*100)+'%');
+      E('text',{'class':'lbl',x:200,y:y,'font-size':15},t,c.m.toFixed(0)+' min');
+      E('text',{'class':'lbl',x:275,y:y,'font-size':15},t,'±'+c.s.toFixed(0)+' min'); });
+    var list=IF.map(function(c){ return Math.round(c.w*100)+'% about '+c.m.toFixed(0)+' min'; }).join(', ');
+    if(IK===1) items('iWhy',[['With K = 1, it doesn\'t.','One bump sits on the average again.'],['Try K = 2.','Two kinds of morning need two bumps.']],466,'--good',56);
+    else items('iWhy',[['It gives every likely answer:',list],['It shows the risk of a jam,','so you can plan to leave early.']],466,'--good',56);
+    Array.prototype.forEach.call(document.querySelectorAll('.ikb'),function(b){ b.classList.toggle('active',+b.dataset.k===IK); });
+    $('iSamples').innerHTML=''; $('iLast').textContent='';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.ikb'),function(b){ b.onclick=function(){ IK=+b.dataset.k; iDrawK(); }; });
+  iDrawK();
+  var iTimer=null;
+  function iSample(){ var g=$('iSamples'); g.innerHTML=''; if(iTimer) clearInterval(iTimer); var n=0, near=0, IF=IFITS[IK];
+    iTimer=setInterval(function(){ if(n>=20){ clearInterval(iTimer); $('iLast').textContent='20 mornings from the MDN: '+near+' of 20 within 3 min of the average'; return; }
+      var r=rnd2(), acc=0, k=IF.length-1; for(var j=0;j<IF.length;j++){ acc+=IF[j].w; if(r<=acc){ k=j; break; } }
+      var c=IF[k], v=c.m+c.s*gauss2(); if(Math.abs(v-MEAN)<=3) near++;
+      E('circle',{cx:ix(v),cy:IBASE-8-(n%5)*12,r:7,style:'fill:var(--good)',stroke:'#ffffff','stroke-width':1.5},g);
+      $('iLast').textContent='picked bump '+(k+1)+' ('+Math.round(c.w*100)+'%), drew '+Math.round(v)+' min';
+      n++; },180); }
+  // step 7 drawings
+  function body(gid,y){ var g=$(gid); [250,305,360].forEach(function(cx,ci){ for(var r=0;r<4;r++){ var cy=y+12+r*13;
+      E('circle',{cx:cx,cy:cy,r:5.5,style:'fill:var(--cell-stroke)'},g); } });
+    E('text',{'class':'cell-t',x:305,y:y+71,'text-anchor':'middle','font-size':11,'font-weight':'bold'},g,'hidden layers'); }
+  body('body1',97); body('body2',317);
+  (function(){ var g=$('bumpCards'), F=IFITS[2];
+    [['bump 1: clear road',252],['bump 2: traffic jam',366]].forEach(function(bc,i){ var y=bc[1], c=F[i], n='₁₂'[i];
+      E('rect',{'class':'card',x:512,y:y,width:210,height:96,rx:10,style:'stroke:var(--mdn-stroke)','stroke-width':2.5},g);
+      E('text',{'class':'mdn-t',x:526,y:y+21,'font-size':14,'font-weight':'bold'},g,bc[0]);
+      [['w-t','weight w'+n+' = '+c.w.toFixed(2),'softmax'],['c-t','mean μ'+n+' = '+c.m.toFixed(0)+' min','as is'],['s-t','std σ'+n+' = '+c.s.toFixed(0)+' min','exp']].forEach(function(r,j){
+        var yy=y+44+j*20; E('text',{'class':r[0],x:526,y:yy,'font-size':15,'font-weight':'bold'},g,r[1]);
+        E('text',{'class':'mut',x:708,y:yy,'text-anchor':'end','font-size':12},g,r[2]); }); });
+  })();
+  (function(){ var g=$('convCurve'), d='M';
+    for(var i=0;i<=120;i++){ var x=10+50*i/120, yv=0.69*pdf(x,20,3)+0.31*pdf(x,45,5); d+=(i?'L':'')+(764+180*i/120).toFixed(1)+','+(392-yv*900).toFixed(1)+' '; }
+    E('path',{'class':'curve',d:d},g);
+    E('line',{x1:764,y1:392,x2:944,y2:392,'class':'wire'},g);
+    var R=$('recipe');
+    [['Keep the body.','The last layer goes from 1 output to 3 × K (here K = 2, so 6).'],
+     ['Squash the outputs.','softmax for the weights (add up to 1), exp for each std (stays positive), means as is.'],
+     ['Change the loss.','Train with -log p(y) instead of squared error. To predict: pick a bump, then sample from it.']
+    ].forEach(function(it,i){ var y=572+i*40;
+      E('circle',{cx:76,cy:y-6,r:14,style:'fill:var(--mdn-stroke)'},R);
+      E('text',{x:76,y:y,'text-anchor':'middle','font-size':15,'font-weight':'bold',style:'fill:var(--bg)'},R,String(i+1));
+      var t=E('text',{'class':'lbl',x:102,y:y,'font-size':17},R);
+      E('tspan',{'font-weight':'bold'},t,it[0]+' '); E('tspan',{},t,it[1]); });
+  })();
+  $('iDraw').onclick=iSample;
+  /* ---------- steps ---------- */
+  var INTRO=8, MAIN=11, TOTAL=INTRO+MAIN;
+  var cues=[
+    "Press Next (or the right arrow). Part 1 shows what an MDN is, using a question everyone has asked.",
+    "The question: you leave for work at 8:00 AM. How long is the drive? A network could answer in two ways.",
+    "Option 1: a regular network. Trained to be as close as possible on average, it answers with the average. On the right: the last 100 mornings.",
+    "The problem: the average almost never happens, and it hides the jam days that make you late.",
+    "Start over with Option 2: an MDN. First choose K, the number of bumps it may use. Our mornings come in two kinds, so K = 2.",
+    "The MDN fits K bumps to the same 100 mornings. Each bump has a weight (how likely), a mean (where), and a std (how spread).",
+    "Why this beats the average: it shows both kinds of morning and the risk. Sample 20 mornings (any number works): each one lands where real mornings did.",
+    "Any network can become an MDN: keep the body, with K = 2 the last layer gives 6 numbers: a weight, a mean and a std for each bump. Train with -log p(y).",
+    "In the world model, the RNN's input x is z (the frame squeezed to 32 numbers by the VAE), the action a (3 numbers) and the last reward r: 36 numbers. The MDN predicts the next z and the next reward.",
+    "Part 2. A car drives toward a fork. To keep it visible, x is one number here: the car's sideways position (0 is the middle of the road).",
+    "t = 1: x₁ enters the cell with the empty memory h₀. Out comes a new memory h₁.",
+    "t = 2: x₂ and h₁ make h₂. The memory now holds two steps of the drive.",
+    "t = 3: x₃ and h₂ make h₃.",
+    "t = 4: x₄ and h₃ make h₄.",
+    "t = 5: x₅ and h₄ make h₅, a 64-number summary of the whole approach.",
+    "Question: where will the car be one step later? 200 past drives at this fork: two clumps, and nobody in the median.",
+    "The MDN reads h₅. It is one linear layer that outputs, for each bump, a weight, a center, and a width.",
+    "K = 2 sits on both roads. Click K = 1: one bump on the average, with its peak in the median. Compare the fit scores.",
+    "Draw samples. With K = 1, many land off the road, mostly in the median. With K = 2, they land on the roads. Then try the temperature.",
+    "Same idea in the world model: one MDN head predicts each number of the next z, every timestep, with K = 5."
   ];
-  var step = 0;
-  var els = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
-  var dotsWrap = document.getElementById('dots');
-  for (var i=0;i<TOTAL;i++){ dotsWrap.appendChild(document.createElement('i')); }
-  var dots = Array.prototype.slice.call(dotsWrap.children);
-  function D(id){ return document.getElementById(id); }
+  var step=0;
+  var groups=Array.prototype.slice.call(document.querySelectorAll('.grp'));
+  var igroups=Array.prototype.slice.call(document.querySelectorAll('.igrp'));
+  var dotsWrap=$('dots'), dots=[];
+  for(var d=0;d<TOTAL;d++){ if(d===INTRO){ var sp=document.createElement('i'); sp.className='sep'; dotsWrap.appendChild(sp); }
+    var di=document.createElement('i'); dotsWrap.appendChild(di); dots.push(di); }
   function render(){
-    els.forEach(function(el){ el.classList.toggle('on', parseInt(el.dataset.step,10) <= step); });
-    dots.forEach(function(d,i){ d.classList.toggle('done', i<step); });
-    D('count').textContent = 'Step '+step+' of '+TOTAL;
-    D('cue').innerHTML = cues[step];
-    D('back').disabled=(step===0); D('next').disabled=(step===TOTAL);
+    var inIntro=step>=1&&step<=INTRO, ms=step-INTRO;
+    igroups.forEach(function(el){ el.classList.toggle('on', inIntro && el.getAttribute('data-on').split(',').indexOf(String(step))>=0); });
+    groups.forEach(function(el){ el.classList.toggle('on', ms>=1 && +el.getAttribute('data-step')<=ms); });
+    dots.forEach(function(dd,i){ dd.classList.toggle('done', i<step); });
+    var svgEl=$('diagram'), wm=(step===INTRO);
+    svgEl.setAttribute('viewBox', wm?'12 196 976 306':'0 0 1000 700');
+    svgEl.style.maxWidth = wm?'1700px':'';
+    var p1=step<=INTRO;
+    $('hTitle').textContent=p1?'What is an MDN (Mixture Density Network)?':'RNN + MDN: where will the car be next?';
+    $('hSub').textContent=p1?'A regular network gives one answer. An MDN gives every likely answer, and how likely each one is.':'An RNN remembers the drive. An MDN turns that memory into every place the car could be next.';
+    $('count').textContent= step===0?'Ready':(inIntro?'Part 1: What is an MDN? · '+step+' of '+INTRO:'Part 2: RNN + MDN at the fork · Step '+ms+' of '+MAIN);
+    $('cue').textContent=cues[step];
+    $('back').disabled=(step===0); $('next').disabled=(step===TOTAL);
   }
   function next(){ if(step<TOTAL){ step++; render(); } }
   function back(){ if(step>0){ step--; render(); } }
-  D('next').onclick=next; D('back').onclick=back;
-  D('reset').onclick=function(){ step=0; render(); };
-  D('all').onclick=function(){ step=TOTAL; render(); };
-  D('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
-  document.addEventListener('keydown', function(e){
+  $('next').onclick=next; $('back').onclick=back;
+  $('skip').onclick=function(){ step=INTRO+1; render(); };
+  $('reset').onclick=function(){ step=0; IK=2; iDrawK(); K=2; TAU=1; $('temp').value=1; drawCurve(); $('samples').innerHTML=''; $('medCount').textContent=''; render(); };
+  $('all').onclick=function(){ step=TOTAL; render(); };
+  $('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
+  document.addEventListener('keydown',function(e){
+    if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
     if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
     else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
     else if(e.key==='Home'){ step=0; render(); }
     else if(e.key==='End'){ step=TOTAL; render(); }
   });
-  render();
-</script>
-
-<script>
-(function(){
-  var NS="http://www.w3.org/2000/svg";
-  function D(id){ return document.getElementById(id); }
-  var plot=D('sentPlot'), leg=D('sentLegend'), rd=D('sentReadout'), cap=D('sentCap'), tfbEl=D('sentTempFb'), one=D('sentOne');
-  var W=520,H=206, x0=20,x1=W-14,y0=H-28,y1=14, XMIN=-1.18,XMAX=1.18;
-  var pool=[
-    {mu:0.70,sig:0.30,w:0.42,color:'#1a8a3a',label:'positive: great food'},
-    {mu:-0.50,sig:0.30,w:0.34,color:'#c0392b',label:'negative: slow service'},
-    {mu:0.10,sig:0.34,w:0.12,color:'#7a7a7a',label:'neutral: mixed overall'},
-    {mu:0.92,sig:0.24,w:0.07,color:'#12988a',label:'very positive'},
-    {mu:-0.82,sig:0.24,w:0.05,color:'#e08a1e',label:'very negative'}
-  ];
-  function forK(K){
-    if(K===1) return [{mu:0.16,sig:0.66,w:1,color:'#6a1b9a',label:'one Gaussian on the average'}];
-    var a=pool.slice(0,K).map(function(c){return {mu:c.mu,sig:c.sig,w:c.w,color:c.color,label:c.label};});
-    var s=a.reduce(function(p,c){return p+c.w;},0); a.forEach(function(c){c.w/=s;}); return a;
-  }
-  function temp(cs,t){
-    var lg=cs.map(function(c){return Math.log(c.w)/t;}); var mx=Math.max.apply(null,lg);
-    var ex=lg.map(function(v){return Math.exp(v-mx);}); var s=ex.reduce(function(a,b){return a+b;},0);
-    return cs.map(function(c,i){return {mu:c.mu,sig:c.sig*Math.sqrt(t),w:ex[i]/s,color:c.color,label:c.label};});
-  }
-  function sx(v){ return x0+(v-XMIN)/(XMAX-XMIN)*(x1-x0); }
-  function pdf(x,mu,s){ return Math.exp(-0.5*Math.pow((x-mu)/s,2))/(s*Math.sqrt(2*Math.PI)); }
-  function E(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
-  function samp(cs){var r=Math.random(),c=0,k=0;for(var i=0;i<cs.length;i++){c+=cs[i].w;if(r<=c){k=i;break;}k=i;}var u1=Math.random(),u2=Math.random();var z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);return cs[k].mu+z*cs[k].sig;}
-  function reading(v){ return v>0.25 ? 'leans positive' : (v<-0.25 ? 'leans negative' : 'near neutral'); }
-  function tfb(t){ return t<0.7 ? 'Low temperature: the distribution is narrow, so the cloud tightens near the strongest reading.' : (t>1.3 ? 'High temperature: the distribution is wide, so the cloud scatters across positive and negative.' : 'Around 1: the model\u2019s honest spread.'); }
-  function stats(cs){
-    var mean=0; cs.forEach(function(p){mean+=p.w*p.mu;});
-    var neg=0,neu=0,pos=0,N=400,dx=(XMAX-XMIN)/N;
-    for(var i=0;i<N;i++){var x=XMIN+(XMAX-XMIN)*(i+0.5)/N,d=0;cs.forEach(function(p){d+=p.w*pdf(x,p.mu,p.sig);});var m=d*dx; if(x<-0.15)neg+=m; else if(x>0.15)pos+=m; else neu+=m;}
-    var tot=neg+neu+pos||1; neg/=tot;neu/=tot;pos/=tot;
-    var si=0; for(var j=1;j<cs.length;j++){ if(cs[j].w>cs[si].w) si=j; }
-    return {mean:mean,neg:neg,neu:neu,pos:pos,strong:cs[si].mu};
-  }
-  var K=2, tau=1, sampleX=null;
-  function draw(resampleOne){
-    var cs=temp(forK(K),tau);
-    var ymax=0; for(var xx=XMIN;xx<=XMAX;xx+=0.01){var s=0;cs.forEach(function(p){s+=p.w*pdf(xx,p.mu,p.sig);});if(s>ymax)ymax=s;} ymax*=1.08;
-    function sy(d){ return y0-Math.min(d,ymax)/ymax*(y0-y1); }
-    function path(fn){var s="M";for(var i=0;i<=150;i++){var x=XMIN+(XMAX-XMIN)*i/150;s+=(i?"L":"")+sx(x).toFixed(1)+","+sy(fn(x)).toFixed(1)+" ";}return s;}
-    while(plot.firstChild)plot.removeChild(plot.firstChild);
-    plot.appendChild(E('line',{x1:x0,y1:y0,x2:x1,y2:y0,stroke:'#c9b6c6','stroke-width':1}));
-    plot.appendChild(E('line',{x1:sx(0),y1:y0,x2:sx(0),y2:y1,stroke:'#e3d3e0','stroke-width':1,'stroke-dasharray':'3 4'}));
-    var a1=E('text',{x:x0,y:H-8,'font-size':11,fill:'#b23b6f'}); a1.textContent='negative'; plot.appendChild(a1);
-    var a2=E('text',{x:sx(0),y:H-8,'text-anchor':'middle','font-size':11,fill:'#8a6a82'}); a2.textContent='neutral'; plot.appendChild(a2);
-    var a3=E('text',{x:x1,y:H-8,'text-anchor':'end','font-size':11,fill:'#1a8a3a'}); a3.textContent='positive'; plot.appendChild(a3);
-    for(var i=0;i<40;i++){ var xv=Math.max(XMIN,Math.min(XMAX,samp(cs))); plot.appendChild(E('circle',{cx:sx(xv).toFixed(1),cy:(y0-3-Math.random()*10).toFixed(1),r:1.5,fill:'#e0a020',opacity:0.45})); }
-    cs.forEach(function(p){ plot.appendChild(E('path',{d:path(function(x){return p.w*pdf(x,p.mu,p.sig);}),fill:'none',stroke:p.color,'stroke-width':1.3,'stroke-dasharray':'4 3',opacity:0.8})); });
-    plot.appendChild(E('path',{d:path(function(x){var s=0;cs.forEach(function(p){s+=p.w*pdf(x,p.mu,p.sig);});return s;}),fill:'none',stroke:'#6a1b9a','stroke-width':2.4}));
-    var st=stats(cs);
-    var mxp=sx(st.mean);
-    plot.appendChild(E('line',{x1:mxp,y1:y0,x2:mxp,y2:y1,stroke:'#2f6df0','stroke-width':1.8}));
-    var mt=E('text',{x:mxp,y:y1-2,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#2f6df0'}); mt.textContent='mean'; plot.appendChild(mt);
-    var gxp=sx(st.strong);
-    plot.appendChild(E('line',{x1:gxp,y1:y0,x2:gxp,y2:y0-16,stroke:'#1a8a3a','stroke-width':1.6,'stroke-dasharray':'2 2'}));
-    plot.appendChild(E('path',{d:'M'+(gxp-4)+','+(y0-16)+' L'+(gxp+4)+','+(y0-16)+' L'+gxp+','+(y0-22)+' Z',fill:'#1a8a3a'}));
-    if(resampleOne) sampleX=Math.max(XMIN,Math.min(XMAX,samp(cs)));
-    if(sampleX!==null){
-      var zx=sx(sampleX);
-      plot.appendChild(E('line',{x1:zx,y1:y0,x2:zx,y2:y1+2,stroke:'#b8850f','stroke-width':2}));
-      plot.appendChild(E('circle',{cx:zx,cy:y0,r:4,fill:'#b8850f'}));
-      one.innerHTML='one sample: <b>'+(sampleX>=0?'+':'')+sampleX.toFixed(2)+'</b> ('+reading(sampleX)+')';
-    }
-    var html=''; cs.forEach(function(p){ html+='<div><span class="sw" style="background:'+p.color+'"></span>'+p.label+'</div>'; });
-    html+='<div style="margin-top:6px"><span class="sw" style="background:#6a1b9a"></span><b>sum</b>: predicted distribution</div>';
-    html+='<div><span class="sw" style="background:#2f6df0"></span>mean &nbsp;&nbsp;<span class="sw" style="background:#1a8a3a"></span>strongest bump</div>';
-    html+='<div><span class="sw" style="background:#e0a020;opacity:.55"></span>sample cloud (spread)</div>';
-    leg.innerHTML=html;
-    var overall=(st.pos>st.neg+0.10)?'leans positive':((st.neg>st.pos+0.10)?'leans negative':'mixed / balanced');
-    var pc=function(v){return Math.round(v*100);};
-    rd.innerHTML='<div style="font-weight:700;margin-bottom:5px">Overall reading: '+overall+'</div>'+
-      '<div style="display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid #e0d3ca">'+
-        '<div style="width:'+pc(st.neg)+'%;background:#e6a2a2"></div>'+
-        '<div style="width:'+pc(st.neu)+'%;background:#dcdcdc"></div>'+
-        '<div style="width:'+pc(st.pos)+'%;background:#a6d5b0"></div></div>'+
-      '<div style="font-size:11px;margin-top:4px;font-weight:400;color:#4b5563">negative '+pc(st.neg)+'% &middot; neutral '+pc(st.neu)+'% &middot; positive '+pc(st.pos)+'%</div>'+
-      '<div style="font-size:11px;margin-top:3px;font-weight:400;color:#4b5563">mean = <b>'+(st.mean>=0?'+':'')+st.mean.toFixed(2)+'</b></div>';
-    tfbEl.textContent=tfb(tau);
-    cap.innerHTML=(K===1)
-      ? "<b>K = 1:</b> one bump on the average. Temperature only changes the <b>spread</b> (watch the cloud), not the center. With one mode there is nothing to shift belief between."
-      : "<b>K = "+K+":</b> temperature reshapes the whole distribution. Watch the mass bar and the mean move as you slide, and the cloud widen or narrow. A single random sample would not show this.";
-    Array.prototype.forEach.call(document.querySelectorAll('.kbtn'), function(b){ if(b.dataset.k) b.classList.toggle('active', parseInt(b.dataset.k,10)===K); });
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('.kbtn[data-k]'), function(b){ b.addEventListener('click', function(){ K=parseInt(b.dataset.k,10); draw(true); }); });
-  var sl=D('sentTemp'), tv=D('sentTval');
-  sl.addEventListener('input', function(){ tau=parseFloat(sl.value); tv.textContent=tau.toFixed(2); draw(false); });
-  D('sentDraw').addEventListener('click', function(){ draw(true); });
-  draw(true);
+  drawCurve(); render();
 })();
 </script>
 </body>

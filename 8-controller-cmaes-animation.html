@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Controller and CMA-ES</title>
+<style>
+  :root, body[data-theme="light"]{
+    --bg:#fbfbfd; --ink:#1f2937; --muted:#5b6472; --head:#1f2937; --bar:rgba(255,255,255,.94); --barline:#e5e7eb;
+    --btn:#ffffff; --btnline:#d1d5db; --btnhover:#f3f4f6; --primary:#002147; --primaryink:#ffffff; --cue:#002147;
+    --wire:#444444; --card:#ffffff; --cardline:#cfd8e6; --grass:#5fae63;
+    --g:#1a8a3a; --gfill:#eaf7ee; --b:#2f6df0; --bfill:#e8f0fe; --p:#7c3aed; --pfill:#f4eefb;
+    --r:#d92d20; --rfill:#fff1f0; --m:#c026a3; --mfill:#fdf3fa; --gold:#c98a00; --neg:#2f6df0; --pos:#d92d20;
+  }
+  body[data-theme="dark"]{
+    --bg:#0f1b2d; --ink:#e5ecf6; --muted:#a9b8cc; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
+    --btn:#17263d; --btnline:#34496a; --btnhover:#203350; --primary:#FFC400; --primaryink:#0f1b2d; --cue:#FFD54A;
+    --wire:#9fb0c8; --card:#17263d; --cardline:#34496a; --grass:#3f8f4f;
+    --g:#4ade80; --gfill:#12391f; --b:#60a5fa; --bfill:#142544; --p:#a78bfa; --pfill:#2a1a4d;
+    --r:#f87171; --rfill:#3b1414; --m:#f472b6; --mfill:#3a1534; --gold:#FFD54A; --neg:#60a5fa; --pos:#f87171;
+  }
+  body[data-theme="contrast"]{
+    --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
+    --btn:#ffffff; --btnline:#000000; --btnhover:#eeeeee; --primary:#000000; --primaryink:#ffffff; --cue:#000000;
+    --wire:#000000; --card:#ffffff; --cardline:#000000; --grass:#2e7d32;
+    --g:#006400; --gfill:#ffffff; --b:#0033cc; --bfill:#ffffff; --p:#5b00b3; --pfill:#ffffff;
+    --r:#b30000; --rfill:#ffffff; --m:#99006b; --mfill:#ffffff; --gold:#a05a00; --neg:#0033cc; --pos:#b30000;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; transition:background .3s}
+  header{padding:14px 30px 0; display:flex; align-items:flex-start; gap:20px}
+  header h1{margin:0; font-size:27px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
+  header p{margin:4px 0 0; font-size:17px; color:var(--muted)}
+  .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
+  .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:2px 14px 4px}
+  svg#diagram{width:100%; height:100%; max-width:1500px}
+  .wire{stroke:var(--wire); stroke-width:2; fill:none}
+  .gwire{stroke:var(--g); stroke-width:2.5; fill:none} .pwire{stroke:var(--p); stroke-width:2.5; fill:none}
+  .bwire{stroke:var(--b); stroke-width:2.5; fill:none} .rwire{stroke:var(--r); stroke-width:2.5; fill:none}
+  .gbox{fill:var(--gfill); stroke:var(--g)} .pbox{fill:var(--pfill); stroke:var(--p)} .rbox{fill:var(--rfill); stroke:var(--r)}
+  .bbox{fill:var(--bfill); stroke:var(--b)} .mbox{fill:var(--mfill); stroke:var(--m)}
+  .card{fill:var(--card); stroke:var(--cardline)}
+  .g-t{fill:var(--g)} .b-t{fill:var(--b)} .p-t{fill:var(--p)} .r-t{fill:var(--r)} .m-t{fill:var(--m)} .gold-t{fill:var(--gold)}
+  .lbl{fill:var(--ink)} .mut{fill:var(--muted)}
+  .rv{opacity:0; transition:opacity .45s ease; pointer-events:none}
+  .rv.on{opacity:1; pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){.rv{transition:none}}
+  .ctrl{display:flex; align-items:center; gap:12px; font-size:16px; font-weight:700; color:var(--ink)}
+  .ctrl .draw{font:inherit; font-size:15px; font-weight:800; padding:6px 14px; border-radius:9px; border:2px solid var(--gold); background:var(--gold); color:#1f2937; cursor:pointer}
+  .ctrl .alt{background:transparent; color:var(--r); border-color:var(--r)}
+  .bar{display:flex; align-items:center; gap:12px; padding:10px 20px; background:var(--bar); border-top:1px solid var(--barline)}
+  .bar button{font:inherit; font-size:15px; border-radius:9px; padding:8px 14px; cursor:pointer; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .bar button:hover{background:var(--btnhover)}
+  .bar button:disabled{opacity:.4; cursor:default}
+  .bar button.primary{background:var(--primary); border-color:var(--primary); color:var(--primaryink); font-weight:700}
+  .prog{flex:1; text-align:center; min-width:0}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .prog .cue{font-size:17px; font-weight:600; color:var(--cue); margin-top:3px; min-height:24px}
+  .dots{display:flex; gap:5px; justify-content:center; margin-top:6px}
+  .dots i{width:8px; height:8px; border-radius:50%; background:var(--btnline)}
+  .dots i.done{background:var(--primary)}
+  .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <div>
+    <h1 id="hTitle">The controller: a tiny driver</h1>
+    <p id="hSub">288 numbers in, 3 actions out, 867 weights. Part 2 shows how CMA-ES finds those weights.</p>
+  </div>
+  <label class="theme">Theme
+    <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select>
+  </label>
+</header>
+<div class="stage">
+<svg id="diagram" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="aw" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--wire)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--g)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ap" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--p)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--b)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--r)" d="M0,0 L7,3 L0,6 z"/></marker>
+  </defs>
+
+  <!-- ===== steps 1-5: the controller as a neural network ===== -->
+  <g class="rv" data-on="1,2,3,4,5">
+    <text class="lbl" x="500" y="34" text-anchor="middle" font-size="21" font-weight="bold">The controller is one linear layer: 288 inputs → 3 outputs, no hidden layer</text>
+    <text class="lbl" x="170" y="70" text-anchor="middle" font-size="16" font-weight="bold">INPUT LAYER</text>
+    <text class="mut" x="170" y="88" text-anchor="middle" font-size="13">288 neurons</text>
+  </g>
+  <g class="rv" data-on="2,3,4,5">
+    <g id="lines"></g>
+  </g>
+  <g class="rv" data-on="1,2,3,4,5">
+    <g id="inNodes"></g>
+  </g>
+  <g class="rv" data-on="2,3,4,5">
+    <g id="outNodes"></g>
+    <text class="lbl" x="572" y="70" text-anchor="middle" font-size="16" font-weight="bold">OUTPUT LAYER</text>
+    <text class="mut" x="572" y="88" text-anchor="middle" font-size="13">3 neurons</text>
+    <rect class="card" x="300" y="612" width="400" height="44" rx="12" style="stroke:var(--gold)" stroke-width="2.5"/>
+    <text class="lbl" x="500" y="641" text-anchor="middle" font-size="17" font-weight="bold">288 × 3 lines + 3 biases = <tspan class="gold-t" font-size="22">867</tspan> weights</text>
+    <text class="mut" x="420" y="600" text-anchor="middle" font-size="13">every line is one weight · red = positive, blue = negative</text>
+  </g>
+  <g class="rv" data-on="3,4,5">
+    <foreignObject x="700" y="40" width="290" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="fwdBtn">▶ Compute the action</button></div>
+    </foreignObject>
+    <g id="calc"></g>
+  </g>
+  <g class="rv" data-on="4,5">
+    <g id="outs"></g>
+  </g>
+  <g class="rv" data-on="5">
+    <rect class="mbox" x="712" y="430" width="278" height="226" rx="14" stroke-width="2.5"/>
+    <text class="m-t" x="728" y="458" font-size="16" font-weight="bold">Where do weights come from?</text>
+    <g id="randNote"></g>
+    <foreignObject x="712" y="600" width="278" height="50">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:center"><button class="draw alt" id="randBtn" style="color:var(--m);border-color:var(--m)">Draw a random controller</button></div>
+    </foreignObject>
+  </g>
+
+  <!-- ===== step 6: timing ===== -->
+  <g class="rv" data-on="6">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">Who goes first? One timestep, in order</text>
+    <g id="timing"></g>
+  </g>
+
+  <!-- ===== step 7: bridge ===== -->
+  <g class="rv" data-on="7">
+    <text class="lbl" x="500" y="150" text-anchor="middle" font-size="28" font-weight="900">The driver is just 867 numbers.</text>
+    <text class="lbl" x="500" y="196" text-anchor="middle" font-size="20">Good numbers: it stays on the road. Bad numbers: it spins into the grass.</text>
+    <rect class="rbox" x="170" y="250" width="300" height="190" rx="18" stroke-width="3"/>
+    <text class="r-t" x="320" y="296" text-anchor="middle" font-size="22" font-weight="900">The driver</text>
+    <text class="lbl" x="320" y="334" text-anchor="middle" font-size="17">the controller</text>
+    <text class="lbl" x="320" y="364" text-anchor="middle" font-size="17">one forward pass per frame</text>
+    <text class="lbl" x="320" y="394" text-anchor="middle" font-size="17">used while driving</text>
+    <rect class="mbox" x="530" y="250" width="300" height="190" rx="18" stroke-width="3"/>
+    <text class="m-t" x="680" y="296" text-anchor="middle" font-size="22" font-weight="900">The coach</text>
+    <text class="lbl" x="680" y="334" text-anchor="middle" font-size="17">CMA-ES</text>
+    <text class="lbl" x="680" y="364" text-anchor="middle" font-size="17">picks the 867 numbers</text>
+    <text class="lbl" x="680" y="394" text-anchor="middle" font-size="17">gone once training ends</text>
+    <path class="wire" d="M528,345 L474,345" stroke-width="3" marker-end="url(#aw)"/>
+    <rect x="170" y="490" width="660" height="56" rx="14" style="fill:var(--primary)"/>
+    <text x="500" y="525" text-anchor="middle" font-size="19" font-weight="bold" style="fill:var(--primaryink)">Part 2: how does the coach find good numbers without any gradient?</text>
+  </g>
+
+  <!-- ===================== PART 2: CMA-ES ===================== -->
+  <!-- step 8: what the name means -->
+  <g class="rv" data-on="8">
+    <text class="lbl" x="500" y="42" text-anchor="middle" font-size="24" font-weight="900">What does CMA-ES stand for?</text>
+    <g id="nameG"></g>
+  </g>
+
+  <!-- step 8: one generation -->
+  <g class="rv" data-on="9">
+    <text class="lbl" x="30" y="40" font-size="22" font-weight="900">One generation: try 8 controllers, keep the best</text>
+    <foreignObject x="660" y="14" width="330" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="genDrive">▶ Let all 8 drive</button></div>
+    </foreignObject>
+    <g id="genCards"></g>
+    <g id="genNote"></g>
+  </g>
+
+  <!-- step 9: the search, made visible -->
+  <g class="rv" data-on="10">
+    <text class="lbl" x="30" y="34" font-size="20" font-weight="900">The search, made visible: 867 knobs shrunk to 2</text>
+    <g id="plotBig"></g>
+    <rect class="card" x="616" y="52" width="370" height="290" rx="14" style="stroke:var(--m)" stroke-width="2.5"/>
+    <text class="m-t" x="634" y="80" font-size="17" font-weight="bold">Each generation</text>
+    <g id="phaseList"></g>
+    <foreignObject x="616" y="352" width="370" height="48">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl"><button class="draw" id="bigNext">Next generation</button><button class="draw alt" id="bigPlay" style="color:var(--m);border-color:var(--m)">▶ Play</button><button class="draw alt" id="bigReset" style="color:var(--muted);border-color:var(--btnline)">Reset</button></div>
+    </foreignObject>
+    <rect class="card" x="616" y="408" width="370" height="256" rx="14" stroke-width="2"/>
+    <text class="lbl" x="632" y="434" font-size="15" font-weight="bold">score of the center, per generation</text>
+    <text id="bigGen" class="m-t" x="632" y="458" font-size="15" font-weight="bold">gen 0</text>
+    <g id="bigChart"></g>
+  </g>
+
+  <!-- step 10: race -->
+  <g class="rv" data-on="11">
+    <text class="lbl" x="30" y="34" font-size="20" font-weight="900">What the "CMA" adds: the cloud reshapes itself</text>
+    <foreignObject x="640" y="10" width="350" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="racePlay">▶ Race</button><button class="draw alt" id="raceReset" style="color:var(--muted);border-color:var(--btnline)">Reset</button></div>
+    </foreignObject>
+    <text class="b-t" x="255" y="72" text-anchor="middle" font-size="17" font-weight="bold">Simple ES: round cloud, fixed size</text>
+    <text class="m-t" x="745" y="72" text-anchor="middle" font-size="17" font-weight="bold">CMA-ES: stretches, then shrinks</text>
+    <g id="plotA"></g><g id="plotB"></g>
+    <g id="raceRead"></g>
+  </g>
+
+  <!-- step 11: real scale -->
+  <g class="rv" data-on="12">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">The real thing: how much driving it takes</text>
+    <g id="scaleCards"></g>
+  </g>
+
+  <!-- step 12: why not gradient descent -->
+  <g class="rv" data-on="13">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">Why not just use gradient descent?</text>
+    <g id="noGrad"></g>
+  </g>
+
+  <!-- step 13: after training -->
+  <g class="rv" data-on="14">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">After training: the coach leaves, the driver stays</text>
+    <g id="recap"></g>
+  </g>
+</svg>
+</div>
+<div class="bar">
+  <button id="back">&#8592; Back</button>
+  <div class="prog"><div class="count" id="count">Ready</div><div class="cue" id="cue"></div><div class="dots" id="dots"></div></div>
+  <button id="next" class="primary">Next &#8594;</button>
+  <button class="ghost" id="reset">Reset</button>
+  <button class="ghost" id="all">Reveal all</button>
+  <button class="ghost" id="fs">Full screen</button>
+</div>
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function $(id){ return document.getElementById(id); }
+  function E(tag,attrs,parent,text){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(text!==undefined) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+  // text with _sub tokens: z_t, h_t+1 -> subscripts
+  function TS(parent,x,y,str,attrs){ var t=E('text',Object.assign({x:x,y:y},attrs||{}),parent);
+    str.split(/(_[A-Za-z0-9+\-]+)/).forEach(function(part){ if(!part) return;
+      if(part[0]==='_') E('tspan',{'baseline-shift':'sub','font-size':'70%'},t,part.slice(1)); else t.appendChild(document.createTextNode(part)); }); return t; }
+  var themeSel=$('theme');
+  function setTheme(v){ document.body.setAttribute('data-theme',v); themeSel.value=v; try{ localStorage.setItem('wm-theme',v); }catch(e){} }
+  try{ var saved=localStorage.getItem('wm-theme'); if(saved) setTheme(saved); }catch(e){}
+  themeSel.onchange=function(){ setTheme(themeSel.value); };
+
+  /* ---------- data ---------- */
+  var seed=5; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+  function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  var N=288, X=[]; for(var i=0;i<N;i++) X.push(i<32? Math.max(-1.6,Math.min(1.6,0.7*gauss())) : Math.tanh(0.9*gauss()));
+  var W, B;
+  function newWeights(){ W=[[],[],[]]; for(var r=0;r<3;r++) for(var i=0;i<N;i++) W[r].push(0.075*gauss()); B=[0.05*gauss(),0.3+0.1*gauss(),-0.2+0.1*gauss()]; }
+  newWeights();
+  // nudge default so steer is moderate
+
+  /* ---------- the network drawing ---------- */
+  var IX=170, OX=572, NR=14;
+  var shownZ=[0,1,2,3,4], shownH=[32,33,34,35,36];
+  var zY=[124,158,192,226,260], hY=[340,374,408,442,476], biasY=552;
+  var OY=[210,330,450], ROWS=['steer','gas','brake'], ORC=['--r','--g','--r'];
+  var lineEls=[];   // {r, i(or 'b'), el}
+  function wStyle(w){ var a=Math.min(1,Math.abs(w)/0.15); return 'stroke:var('+(w>=0?'--pos':'--neg')+');opacity:'+(0.18+0.7*a).toFixed(2); }
+  function valFill(v,grp){ return 'fill:var('+grp+');fill-opacity:'+(0.15+0.75*Math.min(1,Math.abs(v))).toFixed(2); }
+  function drawNet(){
+    var L=$('lines'); L.innerHTML=''; lineEls=[];
+    var all=shownZ.map(function(i,k){return [i,zY[k]];}).concat(shownH.map(function(i,k){return [i,hY[k]];}));
+    [0,1,2].forEach(function(r){
+      all.forEach(function(p){ lineEls.push({r:r,i:p[0],el:E('line',{x1:IX+NR,y1:p[1],x2:OX-34,y2:OY[r],style:wStyle(W[r][p[0]]),'stroke-width':1.8},L)}); });
+      // faint "many more lines" fans from the dots
+      [292,508].forEach(function(y){ for(var k=-1;k<=1;k++) E('line',{x1:IX+NR,y1:y+k*6,x2:OX-34,y2:OY[r],style:'stroke:var(--muted);opacity:.18','stroke-width':1},L); });
+      lineEls.push({r:r,i:'b',el:E('line',{x1:IX+NR,y1:biasY,x2:OX-34,y2:OY[r],style:wStyle(B[r]),'stroke-width':1.8,'stroke-dasharray':'5 4'},L)});
+    });
+    var G=$('inNodes'); G.innerHTML='';
+    shownZ.forEach(function(i,k){ E('circle',{cx:IX,cy:zY[k],r:NR,style:valFill(X[i],'--g')+';stroke:var(--g)','stroke-width':2},G); E('text',{x:IX-22,y:zY[k]+5,'text-anchor':'end','font-size':12,'class':'g-t'},G,(X[i]>=0?'+':'')+X[i].toFixed(2)); });
+    E('text',{x:IX,y:300,'text-anchor':'middle','font-size':22,'font-weight':'bold','class':'g-t'},G,'⋮');
+    shownH.forEach(function(i,k){ E('circle',{cx:IX,cy:hY[k],r:NR,style:valFill(X[i],'--p')+';stroke:var(--p)','stroke-width':2},G); E('text',{x:IX-22,y:hY[k]+5,'text-anchor':'end','font-size':12,'class':'p-t'},G,(X[i]>=0?'+':'')+X[i].toFixed(2)); });
+    E('text',{x:IX,y:516,'text-anchor':'middle','font-size':22,'font-weight':'bold','class':'p-t'},G,'⋮');
+    // braces / group labels
+    E('path',{d:'M108,112 L100,112 L100,300 L108,300',fill:'none',style:'stroke:var(--g)','stroke-width':2.5},G);
+    var t1=E('text',{x:92,y:196,'text-anchor':'end','font-size':17,'font-weight':'bold','class':'g-t'},G,'z'); E('tspan',{'baseline-shift':'sub','font-size':'70%'},t1,'t'); t1.appendChild(document.createTextNode(': 32'));
+    E('text',{x:92,y:216,'text-anchor':'end','font-size':13,'class':'g-t'},G,'what it sees');
+    E('path',{d:'M108,326 L100,326 L100,516 L108,516',fill:'none',style:'stroke:var(--p)','stroke-width':2.5},G);
+    var t2=E('text',{x:92,y:412,'text-anchor':'end','font-size':17,'font-weight':'bold','class':'p-t'},G,'h'); E('tspan',{'baseline-shift':'sub','font-size':'70%'},t2,'t'); t2.appendChild(document.createTextNode(': 256'));
+    E('text',{x:92,y:432,'text-anchor':'end','font-size':13,'class':'p-t'},G,'what it remembers');
+    E('circle',{cx:IX,cy:biasY,r:NR,style:'fill:var(--card);stroke:var(--gold)','stroke-width':2.5},G);
+    E('text',{x:IX,y:biasY+5,'text-anchor':'middle','font-size':12,'font-weight':'bold','class':'gold-t'},G,'+1');
+    E('text',{x:IX-22,y:biasY+5,'text-anchor':'end','font-size':13,'class':'gold-t'},G,'bias');
+    var O=$('outNodes'); O.innerHTML='';
+    [0,1,2].forEach(function(r){ E('circle',{cx:OX,cy:OY[r],r:34,style:'fill:var(--card);stroke:var('+ORC[r]+')','stroke-width':3.5},O);
+      E('text',{x:OX,y:OY[r]+6,'text-anchor':'middle','font-size':16,'font-weight':'bold',style:'fill:var('+ORC[r]+')'},O,ROWS[r]); });
+  }
+  drawNet();
+
+  /* ---------- forward pass: all three output neurons ---------- */
+  var SQ=['tanh(sum)','(tanh(sum) + 1) / 2','tanh(sum), clipped at 0'], RNG=['−1 … +1','0 … 1','0 … 1'];
+  function squash(r,s){ var t=Math.tanh(s); return r===0? t : (r===1? (t+1)/2 : Math.max(0,Math.min(1,t))); }
+  function sums(){ return [0,1,2].map(function(r){ var s=B[r]; for(var i=0;i<N;i++) s+=W[r][i]*X[i]; return s; }); }
+  var computed=[false,false,false];
+  function highlight(r){ lineEls.forEach(function(L){ L.el.setAttribute('style',wStyle(L.i==='b'?B[L.r]:W[L.r][L.i]));
+      if(r!==null){ var on=(L.r===r); L.el.setAttribute('stroke-width',on?3:1.8); if(!on) L.el.style.opacity='0.06'; else L.el.style.opacity='1'; }
+      else L.el.setAttribute('stroke-width',1.8); }); }
+  function calcBox(r,partial,done){ var g=$('calc'); g.innerHTML=''; if(r===null) return;
+    var nm=ROWS[r], col=ORC[r];
+    E('rect',{x:712,y:96,width:278,height:160,rx:14,'class':'card',style:'stroke:var(--gold)','stroke-width':2.5},g);
+    E('text',{x:726,y:122,'font-size':15,'font-weight':'bold',style:'fill:var('+col+')'},g,'inside the '+nm+' neuron');
+    E('text',{x:726,y:148,'font-size':15,'class':'lbl'},g,'w₁x₁ + w₂x₂ + … + w₂₈₈x₂₈₈ + b');
+    E('text',{x:726,y:176,'font-size':17,'font-weight':'bold','class':'lbl'},g,'sum = '+(partial>=0?'+':'')+partial.toFixed(2));
+    if(done){ var o=squash(r,partial);
+      E('text',{x:726,y:206,'font-size':16,'font-weight':'bold',style:'fill:var('+col+')'},g,nm+' = '+SQ[r]);
+      E('text',{x:726,y:230,'font-size':17,'font-weight':'bold',style:'fill:var('+col+')'},g,'= '+(r===0&&o>=0?'+':'')+o.toFixed(2));
+      E('text',{x:976,y:230,'text-anchor':'end','font-size':12,'class':'mut'},g,'range '+RNG[r]); }
+  }
+  var outVals=[0,.5,0];
+  function drawOuts(){ var g=$('outs'); g.innerHTML=''; var S=sums(); outVals=[0,1,2].map(function(r){ return squash(r,S[r]); });
+    [0,1,2].forEach(function(r){ if(!computed[r]) return; E('path',{d:'M'+(OX+36)+','+OY[r]+' L'+(OX+70)+','+OY[r],'class':'wire','marker-end':'url(#aw)'},g);
+      E('text',{x:OX+76,y:OY[r]+6,'font-size':18,'font-weight':'bold',style:'fill:var('+ORC[r]+')'},g,(r===0&&outVals[r]>=0?'+':'')+outVals[r].toFixed(2)); });
+    if(computed[2]){
+      E('rect',{x:712,y:274,width:278,height:136,rx:14,'class':'card','stroke-width':2},g);
+      var at=E('text',{x:728,y:300,'font-size':16,'font-weight':'bold','class':'lbl'},g,'the action a'); E('tspan',{'baseline-shift':'sub','font-size':'70%'},at,'t');
+      E('text',{x:728,y:330,'font-size':15,'class':'lbl'},g,'[ steer, gas, brake ]');
+      E('text',{x:728,y:360,'font-size':18,'font-weight':'bold','class':'lbl'},g,'[ '+(outVals[0]>=0?'+':'')+outVals[0].toFixed(2)+', '+outVals[1].toFixed(2)+', '+outVals[2].toFixed(2)+' ]');
+      E('text',{x:728,y:392,'font-size':13,'class':'mut'},g,'all three neurons run in one forward pass');
+    }
+  }
+  var fwdTimer=null;
+  function runAll(){ if(fwdTimer) clearInterval(fwdTimer); computed=[false,false,false]; drawOuts();
+    var r=0, k=0, s=B[0], pause=0;
+    highlight(0);
+    fwdTimer=setInterval(function(){
+      if(pause>0){ pause--; if(pause===0){ r++; if(r>2){ clearInterval(fwdTimer); fwdTimer=null; highlight(null); calcBox(null); drawOuts(); return; } k=0; s=B[r]; highlight(r); } return; }
+      var k2=Math.min(N,k+24); for(var i=k;i<k2;i++) s+=W[r][i]*X[i]; k=k2; calcBox(r,s,k>=N);
+      if(k>=N){ computed[r]=true; drawOuts(); pause=18; } },40); }
+  $('fwdBtn').onclick=runAll;
+
+  /* ---------- random controllers ---------- */
+  var cand=1;
+  function drawRandNote(){ var g=$('randNote'); g.innerHTML='';
+    ['At the start, nobody knows good','weights. CMA-ES draws many','random sets of 867 numbers.','Each set is one controller.'].forEach(function(t,i){ E('text',{x:728,y:486+i*22,'font-size':15,'class':'lbl'},g,t); });
+    E('text',{x:728,y:584,'font-size':16,'font-weight':'bold','class':'m-t'},g,'This is controller #'+cand);
+  }
+  drawRandNote();
+  $('randBtn').onclick=function(){ cand++; newWeights(); drawNet(); computed=[true,true,true]; highlight(null); calcBox(null); drawOuts(); drawRandNote(); };
+
+  /* ---------- timing ---------- */
+  (function(){ var g=$('timing');
+    var boxes=[
+      [60,120,'1','The game gives frame t','the VAE turns it into z_t','g'],
+      [530,120,'2','Controller reads z_t and h_t','h_t = memory from the last step','r'],
+      [530,320,'3','Controller outputs a_t','steer, gas, brake → the game','r'],
+      [60,320,'4','MDN-RNN reads z_t, a_t, r_t','and updates its memory: h_t → h_t+1','p']];
+    boxes.forEach(function(b){ var x=b[0], y=b[1];
+      E('rect',{x:x,y:y,width:410,height:130,rx:16,'class':b[5]+'box','stroke-width':3},g);
+      E('circle',{cx:x+36,cy:y+40,r:18,style:'fill:var(--'+b[5]+')'},g); E('text',{x:x+36,y:y+47,'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--bg)'},g,b[2]);
+      TS(g,x+66,y+48,b[3],{'font-size':20,'font-weight':'bold','class':b[5]+'-t'});
+      TS(g,x+66,y+86,b[4],{'font-size':17,'class':'lbl'}); });
+    E('path',{d:'M472,185 L524,185','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('path',{d:'M735,252 L735,314','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('path',{d:'M528,385 L476,385','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('path',{d:'M265,318 L265,256','class':'pwire','stroke-width':3,'stroke-dasharray':'8 6','marker-end':'url(#ap)'},g);
+    E('text',{x:280,y:294,'font-size':15,'font-weight':'bold','class':'p-t'},g,'t → t + 1');
+    E('rect',{x:60,y:490,width:880,height:120,rx:16,'class':'card','stroke-width':2},g);
+    E('text',{x:84,y:526,'font-size':18,'font-weight':'bold','class':'lbl'},g,'Why this order matters');
+    E('text',{x:84,y:558,'font-size':17,'class':'lbl'},g,'The controller can\'t use a memory that already includes the action it hasn\'t chosen yet.');
+    TS(g,84,588,'So it decides with h_t, and only then does the MDN-RNN fold z_t and a_t into h_t+1.',{'font-size':17,'class':'lbl'});
+  })();
+
+
+  /* =================== PART 2 =================== */
+  function rng(sd){ var st=sd; return { u:function(){ st=(st*16807)%2147483647; return st/2147483647; },
+    n:function(){ var a=this.u()||1e-9, b=this.u(); return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b); } }; }
+  function TX(parent,x,y,str,attrs){ return E('text',Object.assign({x:x,y:y},attrs||{}),parent,str); }
+  function bullets(g,x,y0,gap,items,col){ items.forEach(function(it,i){ var y=y0+i*gap;
+      E('circle',{cx:x+12,cy:y-6,r:13,style:'fill:var('+col+')'},g); TX(g,x+12,y-1,String(i+1),{'text-anchor':'middle','font-size':14,'font-weight':'bold',style:'fill:var(--bg)'});
+      var t=TX(g,x+34,y,'',{'font-size':it[2]||16,'class':'lbl'}); E('tspan',{'font-weight':'bold'},t,it[0]+' '); if(it[1]) E('tspan',{},t,it[1]); }); }
+
+  /* ----- step 8: the name ----- */
+  (function(){ var g=$('nameG');
+    var parts=[['C','ovariance','--b'],['M','atrix','--b'],['A','daptation','--m'],['E','volution','--g'],['S','trategy','--g']];
+    var x=96; parts.forEach(function(p,i){ var t=TX(g,x,108,'',{'font-size':34,'font-weight':'900'}); E('tspan',{style:'fill:var('+p[2]+')'},t,p[0]); E('tspan',{'class':'lbl','font-weight':'normal'},t,p[1]);
+      x+=[200,120,180,160,0][i]; });
+    var boxes=[[40,'Evolution Strategy','--g','Like evolution: make a population of','controllers, keep the fittest, breed the','next population near them. Repeat.','Fitness = the reward from driving.'],
+               [360,'Covariance Matrix','--b','The shape of the search cloud. It','records which weights should move','together, e.g. "steer weight up while','brake weight down" pays off.'],
+               [680,'Adaptation','--m','The cloud\'s shape and size are','learned from the winners every','generation: stretch toward progress,','shrink near the top.']];
+    boxes.forEach(function(b){ E('rect',{x:b[0],y:140,width:290,height:220,rx:16,'class':'card',style:'stroke:var('+b[2]+')','stroke-width':3},g);
+      TX(g,b[0]+20,178,b[1],{'font-size':21,'font-weight':'bold',style:'fill:var('+b[2]+')'});
+      for(var k=3;k<7;k++) TX(g,b[0]+20,214+(k-3)*30,b[k],{'font-size':16,'class':'lbl'}); });
+    E('rect',{x:40,y:384,width:930,height:290,rx:16,'class':'mbox','stroke-width':2.5},g);
+    TX(g,64,420,'CMA-ES does not keep one controller. It keeps a recipe for making them:',{'font-size':19,'font-weight':'bold','class':'m-t'});
+    bullets(g,64,464,40,[['a mean:','867 numbers, its current best guess for the weights',17],['a step size σ:','how far from the mean it looks',17],['a covariance matrix:','which directions it looks in',17]],'--m');
+    TX(g,64,598,'Every generation: sample 20 controllers from the recipe → let them drive → rank the scores → update the recipe.',{'font-size':17,'class':'lbl'});
+    TX(g,64,632,'Generation 1 is basically random. Every generation after that, it learns where to look.',{'font-size':17,'font-weight':'bold','class':'lbl'});
+  })();
+
+  /* ----- step 9: one generation ----- */
+  var GS=[420,760,310,810,150,590,690,240], genTimer=null;
+  function drawGen(progress,ranked){ var g=$('genCards'); g.innerHTML='';
+    var order=GS.map(function(v,i){return i;}).sort(function(a,b){return GS[b]-GS[a];});
+    GS.forEach(function(sc,i){ var col=i%4, row=Math.floor(i/4), x=30+col*240, y=66+row*250;
+      var rank=order.indexOf(i), kept=ranked&&rank<2;
+      E('rect',{x:x,y:y,width:220,height:232,rx:14,'class':'card',style:kept?'stroke:var(--gold)':'','stroke-width':kept?4:2},g);
+      TX(g,x+14,y+26,'controller #'+(i+1),{'font-size':16,'font-weight':'bold','class':'m-t'});
+      TX(g,x+206,y+26,'867 weights',{'text-anchor':'end','font-size':12,'class':'mut'});
+      // mini track
+      var tcx=x+110, tcy=y+104;
+      E('ellipse',{cx:tcx,cy:tcy,rx:78,ry:46,fill:'none',stroke:'#c9ccce','stroke-width':14},g);
+      E('ellipse',{cx:tcx,cy:tcy,rx:78,ry:46,fill:'none',style:'stroke:var(--grass)','stroke-width':1},g);
+      var f=Math.min(1,progress*sc/900), ang=-Math.PI/2+f*2*Math.PI*0.98, off=(sc<350&&progress>0.3)?1.35:1;
+      E('circle',{cx:tcx+78*off*Math.cos(ang),cy:tcy+46*off*Math.sin(ang),r:7,fill:'#c0392b',stroke:'#fff','stroke-width':1.5},g);
+      // score bar
+      E('rect',{x:x+14,y:y+170,width:192,height:16,rx:8,'class':'card'},g);
+      E('rect',{x:x+14,y:y+170,width:192*Math.min(1,progress)*sc/900,height:16,rx:8,style:'fill:var('+(kept?'--gold':'--g')+')'},g);
+      TX(g,x+14,y+214,'score',{'font-size':14,'class':'mut'});
+      TX(g,x+206,y+216,String(Math.round(sc*Math.min(1,progress))),{'text-anchor':'end','font-size':22,'font-weight':'900',style:'fill:var('+(kept?'--gold':'--ink')+')'});
+      if(ranked){ E('rect',{x:x+150,y:y+36,width:58,height:24,rx:12,style:'fill:var('+(kept?'--gold':'--btnline')+')'},g);
+        TX(g,x+179,y+53,'#'+(rank+1),{'text-anchor':'middle','font-size':14,'font-weight':'bold',style:'fill:'+(kept?'#1f2937':'var(--ink)')}); }
+    });
+    var n=$('genNote'); n.innerHTML='';
+    if(ranked){ E('rect',{x:30,y:574,width:940,height:110,rx:14,'class':'mbox','stroke-width':2.5},n);
+      TX(n,50,606,'CMA-ES keeps the best quarter (#4: 810, #2: 760) and draws the next 8 controllers near them.',{'font-size':17,'font-weight':'bold','class':'m-t'});
+      TX(n,50,636,'Each score is a whole drive. In the real setup, each controller drives 16 random tracks and gets the average.',{'font-size':16,'class':'lbl'});
+      TX(n,50,664,'The coach never looks inside the game. It only reads the scores.',{'font-size':16,'class':'lbl'}); }
+  }
+  $('genDrive').onclick=function(){ if(genTimer) clearInterval(genTimer); var p=0;
+    genTimer=setInterval(function(){ p+=0.03; if(p>=1){ p=1; clearInterval(genTimer); genTimer=null; drawGen(1,true); } else drawGen(p,false); },40); };
+  drawGen(0,false);
+
+  /* ----- the landscape + search ----- */
+  var PK=[2.6,2.2], ANG=40*Math.PI/180;
+  function score(x,y){ var dx=x-PK[0], dy=y-PK[1], u=dx*Math.cos(ANG)+dy*Math.sin(ANG), v=-dx*Math.sin(ANG)+dy*Math.cos(ANG);
+    return 860*Math.exp(-(u*u/(2*3.4*3.4)+v*v/(2*0.8*0.8))) + 40*Math.exp(-(dx*dx+dy*dy)/60); }
+  function Plot(gid,X0,Y0,S,method,sd,big){
+    var g=$(gid), D=5, self={};
+    function px(x){ return X0+(x+D)/(2*D)*S; } function py(y){ return Y0+S-(y+D)/(2*D)*S; }
+    function init(){ self.r=rng(sd); self.m=[-3.6,-1.2]; self.C=[[0.12,0],[0,0.12]]; self.gen=0; self.hist=[]; self.pts=[]; self.elite=[]; self.prevM=null; self.prevC=null; }
+    function eig(C){ var a=C[0][0], b=C[0][1], c=C[1][1], t=(a+c)/2, d=Math.sqrt(((a-c)/2)*((a-c)/2)+b*b); return {l1:t+d, l2:Math.max(1e-6,t-d), ang:0.5*Math.atan2(2*b,a-c)}; }
+    function sample(){ var L=self.C, a=Math.sqrt(Math.max(1e-9,L[0][0])), b=L[0][1]/a, c=Math.sqrt(Math.max(1e-9,L[1][1]-b*b));
+      var z1=self.r.n(), z2=self.r.n(); return [self.m[0]+a*z1, self.m[1]+b*z1+c*z2]; }
+    var NP=20, NE=5;
+    self.step=function(){ self.prevM=self.m.slice(); self.prevC=[self.C[0].slice(),self.C[1].slice()];
+      var pts=[]; for(var i=0;i<NP;i++){ var p=sample(); p[0]=Math.max(-D,Math.min(D,p[0])); p[1]=Math.max(-D,Math.min(D,p[1])); p.push(score(p[0],p[1])); pts.push(p); }
+      pts.sort(function(a,b){return b[2]-a[2];}); var el=pts.slice(0,NE);
+      var nm=[0,0]; el.forEach(function(p){ nm[0]+=p[0]/NE; nm[1]+=p[1]/NE; });
+      if(method==='cma'){ var c00=0,c01=0,c11=0; el.forEach(function(p){ var a=p[0]-self.m[0], b=p[1]-self.m[1]; c00+=a*a/NE; c01+=a*b/NE; c11+=b*b/NE; });
+        var o=self.C; c00=0.7*c00+0.3*o[0][0]; c01=0.7*c01+0.3*o[0][1]; c11=0.7*c11+0.3*o[1][1];
+        var t=(c00+c11)/2, d=Math.sqrt(((c00-c11)/2)*((c00-c11)/2)+c01*c01), l2=t-d, fl=0.015;
+        if(l2<fl){ c00+=fl-l2; c11+=fl-l2; }
+        self.C=[[c00,c01],[c01,c11]]; }
+      self.m=nm; self.pts=pts; self.elite=el; self.gen++; self.hist.push(score(nm[0],nm[1]));
+      self.draw(); };
+    function ell(m,C,attrs){ var e=eig(C); return E('ellipse',Object.assign({cx:px(m[0]),cy:py(m[1]),rx:2*Math.sqrt(e.l1)*S/(2*D),ry:2*Math.sqrt(e.l2)*S/(2*D),
+      transform:'rotate('+(-e.ang*180/Math.PI).toFixed(1)+' '+px(m[0]).toFixed(1)+' '+py(m[1]).toFixed(1)+')'},attrs),g.dyn); }
+    // static heat map
+    g.innerHTML=''; var GN=50, cs=S/GN;
+    E('rect',{x:X0,y:Y0,width:S,height:S,rx:6,'class':'card','stroke-width':1.5},g);
+    for(var i=0;i<GN;i++) for(var j=0;j<GN;j++){ var x=-D+(i+0.5)*2*D/GN, y=D-(j+0.5)*2*D/GN, v=score(x,y)/900;
+      if(v>0.004) E('rect',{x:X0+i*cs,y:Y0+j*cs,width:cs+0.4,height:cs+0.4,style:'fill:var(--g);fill-opacity:'+(0.08+0.8*v).toFixed(2)},g); }
+    E('text',{x:px(PK[0]),y:py(PK[1])+6,'text-anchor':'middle','font-size':big?20:16,style:'fill:var(--gold)'},g,'★');
+    if(big){ TX(g,X0+S/2,Y0+S+24,'weight 1 →',{'text-anchor':'middle','font-size':14,'class':'mut'});
+      TX(g,X0-12,Y0+S/2,'weight 2 →',{'text-anchor':'middle','font-size':14,'class':'mut',transform:'rotate(-90 '+(X0-12)+' '+(Y0+S/2)+')'});
+      TX(g,X0+S-8,Y0+20,'greener = higher score  ·  ★ = best possible',{'text-anchor':'end','font-size':13,'class':'mut'}); }
+    g.dyn=E('g',{},g);
+    self.draw=function(){ var d=g.dyn; d.innerHTML='';
+      if(self.prevC){ ell(self.prevM,self.prevC,{fill:'none',style:'stroke:var(--muted)','stroke-width':1.5,'stroke-dasharray':'5 4'}); }
+      ell(self.m,self.C,{style:'fill:var(--m);fill-opacity:.10;stroke:var(--m)','stroke-width':2.5});
+      self.pts.forEach(function(p){ var el=self.elite.indexOf(p)>=0;
+        E('circle',{cx:px(p[0]),cy:py(p[1]),r:big?6:5,style:'fill:'+(el?'var(--gold)':'var(--card)')+';stroke:'+(el?'var(--gold)':'var(--ink)'),'stroke-width':el?2:1.2},d); });
+      if(self.prevM) E('line',{x1:px(self.prevM[0]),y1:py(self.prevM[1]),x2:px(self.m[0]),y2:py(self.m[1]),style:'stroke:var(--m)','stroke-width':2.5,'marker-end':'url(#aw)'},d);
+      E('circle',{cx:px(self.m[0]),cy:py(self.m[1]),r:big?7:6,style:'fill:var(--m);stroke:var(--bg)','stroke-width':2},d);
+      if(self.onDraw) self.onDraw(); };
+    self.reset=function(){ init(); self.draw(); };
+    self.best=function(){ return self.hist.length? self.hist[self.hist.length-1] : score(self.m[0],self.m[1]); };
+    init(); return self;
+  }
+
+  /* ----- step 9: big plot ----- */
+  var big=Plot('plotBig',58,52,540,'cma',17,true), bigTimer=null;
+  (function(){ var g=$('phaseList');
+    bullets(g,632,114,46,[['Sample','20 controllers around the center'],['Score','each one by driving'],['Keep','the best 5 (gold)'],['Move','the center to their average'],['Reshape','the cloud to fit the winners']],'--m'); })();
+  function drawBigChart(){ var g=$('bigChart'); g.innerHTML=''; var X0=660,X1=966,Y0=644,Y1=478;
+    E('line',{x1:X0,y1:Y0,x2:X1,y2:Y0,'class':'wire'},g); E('line',{x1:X0,y1:Y0,x2:X0,y2:Y1,'class':'wire'},g);
+    TX(g,X0-6,Y1+6,'900',{'text-anchor':'end','font-size':11,'class':'mut'}); TX(g,X0-6,Y0,'0',{'text-anchor':'end','font-size':11,'class':'mut'});
+    var h=big.hist, n=Math.max(15,h.length); if(!h.length) return; var d='M';
+    h.forEach(function(v,i){ var x=X0+(i+1)/n*(X1-X0), y=Y0-v/900*(Y0-Y1); d+=(i?'L':'')+x.toFixed(1)+','+y.toFixed(1)+' '; E('circle',{cx:x,cy:y,r:3.5,style:'fill:var(--m)'},g); });
+    E('path',{d:d,fill:'none',style:'stroke:var(--m)','stroke-width':2.5},g);
+    $('bigGen').textContent='gen '+big.gen+' · score '+Math.round(big.best()); }
+  big.onDraw=drawBigChart; big.reset();
+  function stopBig(){ if(bigTimer){ clearInterval(bigTimer); bigTimer=null; $('bigPlay').textContent='▶ Play'; } }
+  $('bigNext').onclick=function(){ stopBig(); big.step(); };
+  $('bigPlay').onclick=function(){ if(bigTimer){ stopBig(); return; } this.textContent='❚❚ Pause'; big.step(); bigTimer=setInterval(function(){ if(big.gen>=18){ stopBig(); return; } big.step(); },900); };
+  $('bigReset').onclick=function(){ stopBig(); big.reset(); };
+
+  /* ----- step 10: race ----- */
+  var pA=Plot('plotA',30,86,450,'simple',29,false), pB=Plot('plotB',520,86,450,'cma',29,false), raceTimer=null;
+  function raceRead(){ var g=$('raceRead'); g.innerHTML='';
+    TX(g,255,566,'gen '+pA.gen+' · score '+Math.round(pA.best()),{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'b-t'});
+    TX(g,745,566,'gen '+pB.gen+' · score '+Math.round(pB.best()),{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'m-t'});
+    E('rect',{x:30,y:584,width:940,height:100,rx:14,'class':'card','stroke-width':2},g);
+    TX(g,50,614,'Covariance matrix adaptation: the cloud learns which directions pay off.',{'font-size':17,'font-weight':'bold','class':'lbl'});
+    TX(g,50,642,'Far from the top it stretches along the ridge and takes big strides; near the top it shrinks to fine-tune.',{'font-size':16,'class':'lbl'});
+    TX(g,50,668,'Simple ES keeps the same round cloud, so it crawls. (Simplified CMA-ES, as in Ha\'s visual guide.)',{'font-size':14,'class':'mut'}); }
+  pA.onDraw=raceRead; pB.onDraw=raceRead; pA.reset(); pB.reset();
+  function stopRace(){ if(raceTimer){ clearInterval(raceTimer); raceTimer=null; $('racePlay').textContent='▶ Race'; } }
+  $('racePlay').onclick=function(){ if(raceTimer){ stopRace(); return; } this.textContent='❚❚ Pause';
+    raceTimer=setInterval(function(){ if(pB.gen>=20){ stopRace(); return; } pA.step(); pB.step(); },800); };
+  $('raceReset').onclick=function(){ stopRace(); pA.reset(); pB.reset(); };
+
+  /* ----- step 11: scale ----- */
+  (function(){ var g=$('scaleCards');
+    var cards=[['867','knobs per controller','the search space','--r'],['64','controllers','per generation','--m'],['16','drives each','random tracks, average score','--g'],['~200','generations','to reach ~840 (Foster)','--b']];
+    cards.forEach(function(c,i){ var x=30+i*240;
+      E('rect',{x:x,y:76,width:220,height:170,rx:16,'class':'card',style:'stroke:var('+c[3]+')','stroke-width':3},g);
+      TX(g,x+110,146,c[0],{'text-anchor':'middle','font-size':48,'font-weight':'900',style:'fill:var('+c[3]+')'});
+      TX(g,x+110,184,c[1],{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'lbl'});
+      TX(g,x+110,212,c[2],{'text-anchor':'middle','font-size':14,'class':'mut'}); });
+    E('rect',{x:30,y:270,width:940,height:96,rx:16,style:'fill:var(--primary)'},g);
+    TX(g,500,312,'64 × 16 × 200 ≈ 205,000 drives',{'text-anchor':'middle','font-size':30,'font-weight':'900',style:'fill:var(--primaryink)'});
+    TX(g,500,348,'each one up to 1,000 timesteps of driving',{'text-anchor':'middle','font-size':17,style:'fill:var(--primaryink)'});
+    E('rect',{x:30,y:392,width:460,height:270,rx:16,'class':'rbox','stroke-width':2.5},g);
+    TX(g,52,428,'Why the controller must stay tiny',{'font-size':19,'font-weight':'bold','class':'r-t'});
+    ['CMA-ES keeps a covariance matrix: one','number for every pair of knobs.','','867 knobs → 867 × 867 ≈ 750,000 numbers.','1 million knobs → 10¹² numbers. Too many.'].forEach(function(t,i){ TX(g,52,464+i*28,t,{'font-size':16,'class':'lbl','font-weight':i>=3?'bold':'normal'}); });
+    E('rect',{x:510,y:392,width:460,height:270,rx:16,'class':'mbox','stroke-width':2.5},g);
+    TX(g,532,428,'Why the dream helps',{'font-size':19,'font-weight':'bold','class':'m-t'});
+    ['205,000 drives in the real game is slow.','','A dream drive skips the game and the VAE:','just the MDN-RNN, 32 numbers per step.','So CMA-ES can try far more controllers.'].forEach(function(t,i){ TX(g,532,464+i*28,t,{'font-size':16,'class':'lbl'}); });
+    TX(g,30,688,'Population and episodes from Ha & Schmidhuber\'s CarRacing setup; ~840 after ~200 generations from Foster, Ch. 12.',{'font-size':13,'class':'mut'});
+  })();
+
+  /* ----- step 12: no gradient ----- */
+  (function(){ var g=$('noGrad');
+    E('rect',{x:40,y:90,width:220,height:110,rx:16,'class':'rbox','stroke-width':3},g);
+    TX(g,150,136,'867 weights',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'r-t'}); TX(g,150,164,'the controller',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    E('path',{d:'M262,145 L328,145','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('rect',{x:334,y:80,width:332,height:130,rx:16,style:'fill:var(--ink)'},g);
+    TX(g,500,126,'the game',{'text-anchor':'middle','font-size':22,'font-weight':'bold',style:'fill:var(--bg)'});
+    TX(g,500,156,'physics, track, 1,000 steps',{'text-anchor':'middle','font-size':15,style:'fill:var(--bg)'});
+    TX(g,500,182,'a black box',{'text-anchor':'middle','font-size':15,'font-weight':'bold',style:'fill:var(--gold)'});
+    E('path',{d:'M668,145 L734,145','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('rect',{x:740,y:90,width:220,height:110,rx:16,'class':'gbox','stroke-width':3},g);
+    TX(g,850,136,'total reward',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'g-t'}); TX(g,850,164,'one number, e.g. 760',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    E('path',{d:'M850,206 L850,250 L150,250 L150,208','class':'rwire','stroke-width':3,'stroke-dasharray':'8 6','marker-end':'url(#ar)'},g);
+    E('rect',{x:420,y:230,width:160,height:40,rx:20,'class':'rbox','stroke-width':2.5},g);
+    TX(g,500,256,'✕ no gradient',{'text-anchor':'middle','font-size':17,'font-weight':'bold','class':'r-t'});
+    TX(g,500,300,'Backprop needs to know how reward changes when each weight moves a little. The game can\'t tell us.',{'text-anchor':'middle','font-size':16,'class':'lbl'});
+    E('rect',{x:40,y:330,width:920,height:330,rx:16,'class':'mbox','stroke-width':2.5},g);
+    TX(g,64,370,'What CMA-ES needs instead: just a score for each controller',{'font-size':20,'font-weight':'bold','class':'m-t'});
+    bullets(g,64,420,58,[['Works with any black box.','The real game or the dream, no changes needed.',17],
+      ['Only the ranking matters.','Noisy scores are fine as long as better drivers tend to rank higher.',17],
+      ['Easy to run in parallel.','All 64 controllers of a generation can drive at the same time.',17],
+      ['The price:','it only works for small models, which is why the controller is one layer.',17]],'--m');
+  })();
+
+  /* ----- step 13: recap ----- */
+  (function(){ var g=$('recap');
+    var rows=[['VAE','what the car sees','frame → z (32 numbers)','--b'],['MDN-RNN','what it remembers','memory h (256 numbers)','--p'],['Controller','the driver','[z, h] = 288 → 3 actions, 867 weights','--r'],['CMA-ES','the coach','found those 867 weights, then left','--m']];
+    rows.forEach(function(r,i){ var y=80+i*104;
+      E('rect',{x:120,y:y,width:760,height:88,rx:16,'class':'card',style:'stroke:var('+r[3]+')','stroke-width':3},g);
+      TX(g,150,y+38,r[0],{'font-size':24,'font-weight':'900',style:'fill:var('+r[3]+')'});
+      TX(g,150,y+68,r[1],{'font-size':16,'class':'mut'});
+      TX(g,850,y+52,r[2],{'text-anchor':'end','font-size':19,'font-weight':'bold','class':'lbl'}); });
+    E('rect',{x:120,y:510,width:760,height:120,rx:16,style:'fill:var(--primary)'},g);
+    TX(g,500,556,'While driving: one forward pass per frame.',{'text-anchor':'middle','font-size':21,'font-weight':'bold',style:'fill:var(--primaryink)'});
+    TX(g,500,596,'CMA-ES is the coach. The controller is the driver.',{'text-anchor':'middle','font-size':24,'font-weight':'900',style:'fill:var(--primaryink)'});
+  })();
+
+  /* ---------- steps ---------- */
+  var P1=7, TOTAL=14;
+  var cues=[
+    "Press Next (or the right arrow). Part 1 is the driver: what the controller is and how it turns 288 numbers into 3 actions.",
+    "Input layer: 288 neurons. 32 hold z (what the car sees now) and 256 hold h (what the MDN-RNN remembers). Only a few are drawn.",
+    "Output layer: 3 neurons, steer, gas, brake. Every line is a weight; every input connects to every output. 288 × 3 + 3 biases = 867.",
+    "Press Compute the action: each output neuron multiplies every input by its line's weight, adds them up with its bias, then squashes the sum into range. Steer, then gas, then brake.",
+    "In the real network all three neurons compute at once. Together they are the action a<sub>t</sub> = [steer, gas, brake]. One forward pass per frame.",
+    "Where do the weights come from? They start random. Press Draw a random controller: same inputs, new weights, a different driver. CMA-ES tests many of these.",
+    "The order inside one timestep: the controller acts with h<sub>t</sub> first, then the MDN-RNN updates its memory to h<sub>t+1</sub>.",
+    "The driver is just 867 numbers. Part 2: how CMA-ES, the coach, finds good ones.",
+    "Part 2. CMA-ES = Covariance Matrix Adaptation Evolution Strategy. It keeps a recipe (mean, step size, covariance) and samples controllers from it.",
+    "One generation: 8 random controllers each drive and get a score. Press Let all 8 drive. CMA-ES keeps the best quarter.",
+    "The same idea on a map. Shrink the 867 knobs to 2 so we can see them: greener means a higher score. Press Next generation and watch the cloud move.",
+    "Race: simple ES keeps a round cloud of fixed size; CMA-ES reshapes its cloud along the ridge, then shrinks it near the top. Press Race.",
+    "The real scale: 867 knobs, 64 controllers per generation, 16 drives each, about 200 generations. That is why the controller is tiny and the dream helps.",
+    "Why not backprop? No gradient comes back through the game. CMA-ES only needs one score per controller.",
+    "After training, the best weights are kept. The coach leaves, and the driver runs one forward pass per frame."
+  ];
+  var step=0, groups=Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var dotsWrap=$('dots'), dots=[]; for(var d=0;d<TOTAL;d++){ if(d===P1){ var sp=document.createElement('i'); sp.style.cssText='width:14px;background:none'; dotsWrap.appendChild(sp); } var di=document.createElement('i'); dotsWrap.appendChild(di); dots.push(di); }
+  function render(){
+    groups.forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-on').split(',').indexOf(String(step))>=0); });
+    dots.forEach(function(dd,i){ dd.classList.toggle('done',i<step); });
+    $('count').textContent= step===0?'Ready':(step<=P1?'Part 1: the controller · step '+step+' of '+P1:'Part 2: CMA-ES · step '+(step-P1)+' of '+(TOTAL-P1));
+    var p2=step>P1; $('hTitle').textContent=p2?'CMA-ES: the coach':'The controller: a tiny driver';
+    $('hSub').textContent=p2?'Covariance Matrix Adaptation Evolution Strategy: try many controllers, keep the best, reshape the search.':'288 numbers in, 3 actions out, 867 weights. Part 2 shows how CMA-ES finds those weights.';
+    stopBig(); stopRace(); if(genTimer){ clearInterval(genTimer); genTimer=null; }
+    $('cue').innerHTML=cues[step]; $('back').disabled=(step===0); $('next').disabled=(step===TOTAL);
+    if(fwdTimer){ clearInterval(fwdTimer); fwdTimer=null; }
+    if(step<=3){ computed=[false,false,false]; highlight(null); calcBox(null); drawOuts(); }
+    else { computed=[true,true,true]; highlight(null); calcBox(null); drawOuts(); }
+  }
+  function next(){ if(step<TOTAL){ step++; render(); } }
+  function back(){ if(step>0){ step--; render(); } }
+  $('next').onclick=next; $('back').onclick=back;
+  $('reset').onclick=function(){ step=0; seed=5; X=[]; for(var i=0;i<N;i++) X.push(i<32? Math.max(-1.6,Math.min(1.6,0.7*gauss())) : Math.tanh(0.9*gauss())); newWeights(); drawNet(); cand=1; drawRandNote(); render(); };
+  $('all').onclick=function(){ step=TOTAL; render(); };
+  $('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
+  document.addEventListener('keydown',function(e){
+    if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
+    else if(e.key==='Home'){ step=0; render(); } else if(e.key==='End'){ step=TOTAL; render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

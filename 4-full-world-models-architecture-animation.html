@@ -3,541 +3,619 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CarRacing World Model: Step-by-Step Reveal</title>
+<title>CarRacing World Model: Architecture, Step by Step</title>
 <style>
-  :root{
-    --ink:#1f2937; --muted:#6b7280; --line:#cbd0d8;
-    --navy:#002147;
-    --green:#1a8a3a; --blue:#2f6df0; --purple:#7c3aed; --red:#e0342b; --orange:#e08a1e;
-    --scale:1; /* overall size of the diagram: raise or lower to taste */
+  :root, body[data-theme="light"]{
+    --bg:#fbfbfd; --ink:#1f2937; --muted:#5b6472; --head:#1f2937; --bar:rgba(255,255,255,.94); --barline:#e5e7eb;
+    --btn:#ffffff; --btnline:#d1d5db; --btnhover:#f3f4f6; --primary:#002147; --primaryink:#ffffff; --cue:#002147;
+    --wire:#444444; --card:#ffffff; --cardline:#cfd8e6; --grass:#5fae63;
+    --g:#1a8a3a; --gfill:#eaf7ee; --b:#2f6df0; --bfill:#e8f0fe; --p:#7c3aed; --pfill:#f4eefb;
+    --r:#d92d20; --rfill:#fff1f0; --m:#c026a3; --mfill:#fdf3fa; --gold:#c98a00; --plotbg:#fbf5fb;
+  }
+  body[data-theme="dark"]{
+    --bg:#0f1b2d; --ink:#e5ecf6; --muted:#a9b8cc; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
+    --btn:#17263d; --btnline:#34496a; --btnhover:#203350; --primary:#FFC400; --primaryink:#0f1b2d; --cue:#FFD54A;
+    --wire:#9fb0c8; --card:#17263d; --cardline:#34496a; --grass:#3f8f4f;
+    --g:#4ade80; --gfill:#12391f; --b:#60a5fa; --bfill:#142544; --p:#a78bfa; --pfill:#2a1a4d;
+    --r:#f87171; --rfill:#3b1414; --m:#f472b6; --mfill:#3a1534; --gold:#FFD54A; --plotbg:#1b2740;
+  }
+  body[data-theme="contrast"]{
+    --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
+    --btn:#ffffff; --btnline:#000000; --btnhover:#eeeeee; --primary:#000000; --primaryink:#ffffff; --cue:#000000;
+    --wire:#000000; --card:#ffffff; --cardline:#000000; --grass:#2e7d32;
+    --g:#006400; --gfill:#ffffff; --b:#0033cc; --bfill:#ffffff; --p:#5b00b3; --pfill:#ffffff;
+    --r:#b30000; --rfill:#ffffff; --m:#99006b; --mfill:#ffffff; --gold:#a05a00; --plotbg:#ffffff;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    color:var(--ink); background:#fbfbfd; display:flex; flex-direction:column; min-height:100%}
+    color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; transition:background .3s}
+  header{padding:14px 30px 0; display:flex; align-items:flex-start; gap:20px}
+  header h1{margin:0; font-size:27px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
+  header p{margin:4px 0 0; font-size:17px; color:var(--muted)}
+  .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
+  .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:2px 14px 4px}
+  svg#diagram{width:100%; height:100%}
 
-  header{padding:20px 30px 4px; zoom:var(--scale)}
-  header h1{margin:0; font-size:28px; font-weight:800; letter-spacing:-.3px}
-  header p{margin:5px 0 0; font-size:15px; color:var(--muted)}
+  .wire{stroke:var(--wire); stroke-width:2; fill:none}
+  .gwire{stroke:var(--g); stroke-width:2.5; fill:none} .bwire{stroke:var(--b); stroke-width:2.5; fill:none}
+  .pwire{stroke:var(--p); stroke-width:2.5; fill:none} .rwire{stroke:var(--r); stroke-width:2.5; fill:none}
+  .mwire{stroke:var(--m); stroke-width:2.5; fill:none}
+  .gbox{fill:var(--gfill); stroke:var(--g)} .bbox{fill:var(--card); stroke:var(--b)} .bfill{fill:var(--bfill); stroke:var(--b)}
+  .pbox{fill:var(--pfill); stroke:var(--p)} .rbox{fill:var(--rfill); stroke:var(--r)} .mbox{fill:var(--mfill); stroke:var(--m)}
+  .card{fill:var(--card); stroke:var(--cardline)}
+  .g-t{fill:var(--g)} .b-t{fill:var(--b)} .p-t{fill:var(--p)} .r-t{fill:var(--r)} .m-t{fill:var(--m)} .gold-t{fill:var(--gold)}
+  .lbl{fill:var(--ink)} .mut{fill:var(--muted)}
+  .tline{stroke:var(--cardline); stroke-width:1}
+  .rv{opacity:0; transition:opacity .45s ease; pointer-events:none}
+  .rv.on{opacity:1; pointer-events:auto}
+  .rv.on.faded{opacity:.18}
+  @media (prefers-reduced-motion:reduce){.rv{transition:none}}
 
-  .stage{flex:1; padding:10px 24px 20px; overflow:auto; zoom:var(--scale)}
-  .canvas{position:relative; width:1290px; height:860px; margin:0 auto}
+  .ctrl{display:flex; align-items:center; gap:14px; font-size:17px; font-weight:700; color:var(--m)}
+  .ctrl input[type=range]{width:320px; accent-color:var(--m)}
+  @keyframes flowdash{to{stroke-dashoffset:-28}}
+  body.flowing .flow{animation:flowdash .6s linear infinite}
+  body.flowing .bflow{stroke-dasharray:8 6; animation:flowdash .6s linear infinite}
+  .ctrl .kb{font:inherit; font-size:16px; font-weight:700; padding:6px 14px; border-radius:9px; border:2px solid var(--btnline); background:var(--btn); color:var(--ink); cursor:pointer}
+  .ctrl .kb.active{background:var(--m); border-color:var(--m); color:#fff}
+  .ctrl .draw{font:inherit; font-size:15px; font-weight:800; padding:6px 14px; border-radius:9px; border:2px solid var(--gold); background:var(--gold); color:#1f2937; cursor:pointer}
 
-  /* reveal mechanics */
-  .reveal{opacity:0; transform:translateY(8px); transition:opacity .5s ease, transform .5s ease; pointer-events:none}
-  .reveal.on{opacity:1; transform:none; pointer-events:auto}
-  #wires .reveal{transform:none}
-  @media (prefers-reduced-motion:reduce){.reveal{transition:none; transform:none}}
-
-  /* wires overlay */
-  #wires{position:absolute; inset:0; width:1290px; height:790px; pointer-events:none; overflow:visible}
-
-  /* generic pieces */
-  .box{position:absolute; border:1.5px solid var(--line); border-radius:10px; background:#fff;
-    padding:8px 10px; font-size:12px; line-height:1.32}
-  .stitle{position:absolute; font-weight:700; font-size:13.5px}
-  .lab{position:absolute; font-size:11.5px; line-height:1.3}
-  .g{border-color:#9ad0ab} .b{border-color:#a9c4f7} .p{border-color:#cbb4f2}
-  .r{border-color:#f2b0ab} .o{border-color:#f2d6a6; background:#fdf6e8; border-style:dashed}
-  .dash{border-style:dashed}
-  .tbox{position:absolute; border:1.4px dashed #a9c4f7; border-radius:10px; background:#f7faff; padding:6px 8px}
-  .vz{color:var(--green); font-weight:600}
-  .va{color:var(--blue); font-weight:600}
-  .vr{color:var(--red); font-weight:600}
-  .small{font-size:10.5px} .tiny{font-size:10px; color:#4b5563}
-  b.blk{font-weight:700}
-
-  table.tbl{border-collapse:collapse; font-size:10px}
-  table.tbl td{border:1px solid #d7dbe2; padding:2px 6px; text-align:center; color:#374151; white-space:nowrap}
-  table.tbl td.h{background:#f1f3f7; font-weight:600}
-  table.tbl td.l{background:#fafbfc; font-weight:600; text-align:left}
-
-  /* control bar */
-  .bar{position:sticky; bottom:0; z-index:5; display:flex; align-items:center; gap:14px;
-    padding:11px 22px; background:rgba(255,255,255,.93); backdrop-filter:blur(6px); border-top:1px solid #e5e7eb}
-  .bar button{font:inherit; border-radius:9px; padding:8px 15px; cursor:pointer;
-    border:1px solid #d1d5db; background:#fff; color:var(--ink); transition:background .15s}
-  .bar button:hover{background:#f3f4f6}
+  .bar{display:flex; align-items:center; gap:12px; padding:10px 20px; background:var(--bar); border-top:1px solid var(--barline)}
+  .bar button{font:inherit; font-size:15px; border-radius:9px; padding:8px 14px; cursor:pointer; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .bar button:hover{background:var(--btnhover)}
   .bar button:disabled{opacity:.4; cursor:default}
-  .bar button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
-  .bar button.primary:hover{background:#00305f}
+  .bar button.primary{background:var(--primary); border-color:var(--primary); color:var(--primaryink); font-weight:700}
   .bar button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
-  .prog{flex:1; text-align:center}
-  .prog .count{font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.3px}
-  .prog .cue{font-size:14px; margin-top:2px; min-height:19px}
-  .dots{display:flex; gap:5px; justify-content:center; margin-top:6px; flex-wrap:wrap}
-  .dots i{width:7px; height:7px; border-radius:50%; background:#d1d5db; transition:background .2s}
-  .dots i.done{background:var(--navy)}
-  .ghost{border:none; background:transparent; color:var(--muted); padding:8px 10px}
-  .ghost:hover{background:#f3f4f6}
-  .modes{display:flex; margin-right:6px; border:1px solid #d1d5db; border-radius:9px; overflow:hidden}
-  .seg{font:inherit; padding:8px 14px; cursor:pointer; border:none; background:#fff; color:#374151; white-space:nowrap}
-  .seg.active{background:var(--navy); color:#fff}
-  .seg:not(.active):hover{background:#f3f4f6}
-  .seg:focus-visible{outline:3px solid #9ec5ff; outline-offset:-3px}
-  body.dreaming .prog .dots{display:none}
+  .modes{display:flex; border:1px solid var(--btnline); border-radius:9px; overflow:hidden}
+  .modes .seg{border:none; border-radius:0; white-space:nowrap}
+  .modes .seg.active{background:var(--primary); color:var(--primaryink); font-weight:700}
+  .prog{flex:1; text-align:center; min-width:0}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .prog .cue{font-size:17px; font-weight:600; color:var(--cue); margin-top:3px; min-height:24px}
+  .dots{display:flex; gap:5px; justify-content:center; margin-top:6px}
+  .dots i{width:8px; height:8px; border-radius:50%; background:var(--btnline)}
+  .dots i.done{background:var(--primary)}
+  body.dreaming .dots{visibility:hidden}
+  .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
 </style>
 </head>
-<body>
-
+<body data-theme="light">
 <header>
-  <h1>CarRacing World Model: Architecture, Step by Step</h1>
-  <p>Data flow, sizes, and what each component receives and produces</p>
+  <div>
+    <h1>CarRacing World Model: Architecture, Step by Step</h1>
+    <p>What each part takes in, what it gives out, and how big each piece is.</p>
+  </div>
+  <label class="theme">Theme
+    <select id="theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="contrast">High contrast</option>
+    </select>
+  </label>
 </header>
+<div class="stage">
+<svg id="diagram" viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid meet" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="aw" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--wire)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--g)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--b)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ap" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--p)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--r)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="am" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--m)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="arBig" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="16" refX="15" refY="8" orient="auto"><path style="fill:var(--r)" d="M0,0 L16,8 L0,16 L5,8 z"/></marker>
+  </defs>
 
-<div class="stage" id="stage">
-<div class="canvas">
+  <!-- ======================= SECTION HEADERS ======================= -->
+  <g class="rv" data-step="1" data-mode="awake">
+    <circle cx="32" cy="27" r="13" style="fill:var(--g)"/><text x="32" y="32" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--bg)">1</text>
+    <text class="g-t" x="52" y="33" font-size="20" font-weight="bold">Data collection (rollout)</text>
+  </g>
+  <g class="rv" data-step="3" data-mode="awake">
+    <circle cx="462" cy="27" r="13" style="fill:var(--b)"/><text x="462" y="32" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--bg)">2</text>
+    <text class="b-t" x="482" y="33" font-size="20" font-weight="bold">VAE encoder (trained first)</text>
+  </g>
+  <g class="rv" data-step="5">
+    <circle cx="1002" cy="27" r="13" style="fill:var(--p)"/><text x="1002" y="32" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--bg)">3</text>
+    <text class="p-t" x="1022" y="33" font-size="20" font-weight="bold">MDN-RNN (the world model)</text>
+  </g>
 
-  <!-- ================= WIRES ================= -->
-  <svg id="wires" viewBox="0 0 1290 790">
-    <defs>
-      <marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#6b7280"/></marker>
-      <marker id="ab" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#2f6df0"/></marker>
-      <marker id="ap" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#7c3aed"/></marker>
-      <marker id="agr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#1a8a3a"/></marker>
-      <marker id="ard" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#e0342b"/></marker>
-      <marker id="adm" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#c026a3"/></marker>
-    </defs>
-
-    <!-- step1 env -> signals -->
-    <g class="reveal" data-step="1" data-mode="awake"><path d="M240,140 L262,140" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ag)"/></g>
-    <!-- step2 env -> rollout -->
-    <g class="reveal" data-step="2" data-mode="awake"><path d="M120,212 L120,246" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ag)"/></g>
-    <!-- step3 signals -> VAE -->
-    <g class="reveal" data-step="3" data-mode="awake"><path d="M402,140 L470,140" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ag)"/></g>
-    <!-- step4 VAE -> encoded table -->
-    <g class="reveal" data-step="4" data-mode="awake"><path d="M612,262 L612,286" fill="none" stroke="#2f6df0" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ab)"/></g>
-    <!-- step5 latent z -> RNN input (awake) ; stack -> concat (shared) -->
-    <g class="reveal" data-step="5" data-mode="awake">
-      <path d="M820,150 L872,134" fill="none" stroke="#1a8a3a" stroke-width="1.7" marker-end="url(#agr)"/>
+  <!-- ======================= 1. DATA COLLECTION ======================= -->
+  <g class="rv" data-step="1" data-mode="awake">
+    <rect class="gbox" x="20" y="52" width="250" height="196" rx="12" stroke-width="2.5"/>
+    <text class="g-t" x="36" y="78" font-size="16" font-weight="bold">Environment: CarRacing-v0</text>
+    <g>
+      <rect x="34" y="90" width="222" height="146" rx="6" style="fill:var(--grass)"/>
+      <path d="M50 228 C 80 140, 220 170, 240 100" fill="none" stroke="#c9ccce" stroke-width="26" stroke-linecap="round"/>
+      <path d="M50 228 C 80 140, 220 170, 240 100" fill="none" stroke="#e2453b" stroke-width="2" stroke-dasharray="6 7"/>
+      <rect x="128" y="160" width="15" height="24" rx="3" fill="#c0392b" stroke="#fff" stroke-width="1.5" transform="rotate(25 135 172)"/>
     </g>
-    <g class="reveal" data-step="5">
-      <path d="M938,134 L946,140" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ag)"/>
+    <path class="wire" d="M272,150 L286,150" marker-end="url(#aw)"/>
+    <text class="lbl" x="294" y="80" font-size="16" font-weight="bold">image I<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+    <text class="mut" x="294" y="98" font-size="13">64×64×3</text>
+    <text class="b-t" x="294" y="130" font-size="16" font-weight="bold">action a<tspan baseline-shift="sub" font-size="70%">t</tspan> [3]</text>
+    <text class="mut" x="294" y="148" font-size="13">steer, gas, brake</text>
+    <text class="r-t" x="294" y="182" font-size="16" font-weight="bold">reward r<tspan baseline-shift="sub" font-size="70%">t</tspan> [1]</text>
+    <text class="lbl" x="294" y="216" font-size="16" font-weight="bold">done d<tspan baseline-shift="sub" font-size="70%">t</tspan> [1]</text>
+    <text class="mut" x="294" y="234" font-size="13">episode over?</text>
+  </g>
+
+  <!-- rollout table (extra info: dashed) -->
+  <g class="rv trainData" data-step="2" data-mode="awake">
+    <path class="wire" d="M145,250 L145,286" stroke-dasharray="6 5" marker-end="url(#aw)"/>
+    <rect class="card" x="20" y="292" width="400" height="238" rx="12" stroke-width="2" stroke-dasharray="7 6"/>
+    <text class="g-t" x="36" y="318" font-size="15" font-weight="bold">Saved rollout dataset: one column per timestep</text>
+    <g id="rolloutTbl"></g>
+  </g>
+
+  <!-- ======================= 2. VAE ENCODER ======================= -->
+  <g class="rv" data-step="3" data-mode="awake">
+    <path class="wire" d="M372,76 L452,100" marker-end="url(#aw)"/>
+    <rect class="bbox" x="458" y="52" width="400" height="196" rx="12" stroke-width="2.5"/>
+    <text class="lbl" x="476" y="112" font-size="17" font-weight="bold">image I<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+    <text class="mut" x="476" y="134" font-size="14">64×64×3</text>
+    <text class="b-t" x="476" y="160" font-size="15" font-weight="bold">12,288 numbers</text>
+    <path class="wire" d="M592,150 L606,150" marker-end="url(#aw)"/>
+    <polygon points="612,82 718,112 718,188 612,218" class="bfill" stroke-width="2.5"/>
+    <text class="b-t" x="660" y="140" text-anchor="middle" font-size="19" font-weight="bold">VAE</text>
+    <text class="b-t" x="660" y="160" text-anchor="middle" font-size="14">encoder</text>
+    <text class="b-t" x="660" y="178" text-anchor="middle" font-size="13">(CNN)</text>
+    <path class="gwire" d="M720,150 L742,150" marker-end="url(#ag)"/>
+    <rect class="gbox" x="748" y="116" width="96" height="68" rx="10" stroke-width="2.5"/>
+    <text class="g-t" x="796" y="146" text-anchor="middle" font-size="20" font-weight="bold">z<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+    <text class="g-t" x="796" y="170" text-anchor="middle" font-size="14">32 numbers</text>
+    <text class="b-t" x="658" y="272" text-anchor="middle" font-size="15" font-weight="bold">Each frame shrinks from 12,288 numbers to 32.</text>
+  </g>
+
+  <!-- encoded stats table -->
+  <g class="rv trainData" data-step="4" data-mode="awake">
+    <path class="bwire" d="M658,278 L658,290" stroke-dasharray="5 4" marker-end="url(#ab)"/>
+    <rect class="card" x="440" y="296" width="410" height="250" rx="12" style="stroke:var(--b)" stroke-width="2" stroke-dasharray="7 6"/>
+    <text class="b-t" x="645" y="322" text-anchor="middle" font-size="15" font-weight="bold">After training: swap each image for its encoding</text>
+    <g id="statsTbl"></g>
+    <rect class="gbox" x="468" y="556" width="374" height="34" rx="10" stroke-width="2"/>
+    <text class="g-t" x="655" y="578" text-anchor="middle" font-size="14" font-weight="bold">Sample z<tspan baseline-shift="sub" font-size="70%">t</tspan> ~ N(μ<tspan baseline-shift="sub" font-size="70%">t</tspan>, σ<tspan baseline-shift="super" font-size="70%">2</tspan><tspan baseline-shift="sub" font-size="70%">t</tspan>) to feed the world model</text>
+  </g>
+
+  <!-- ======================= 3. MDN-RNN ======================= -->
+  <!-- z from VAE into the input stack (awake) -->
+  <g class="rv" data-step="5" data-mode="awake">
+    <path class="gwire" d="M846,140 L900,140 L900,112 L984,112" marker-end="url(#ag)"/>
+  </g>
+  <g class="rv" data-step="5">
+    <text class="p-t" x="990" y="68" font-size="14" font-weight="bold">INPUT at time t</text>
+    <rect class="pbox" x="990" y="76" width="96" height="160" rx="12" stroke-width="2.5"/>
+    <text class="g-t" x="1004" y="118" font-size="17" font-weight="bold">z<tspan baseline-shift="sub" font-size="70%">t</tspan> <tspan font-size="13" font-weight="normal">[32]</tspan></text>
+    <text class="b-t" x="1004" y="164" font-size="17" font-weight="bold">a<tspan baseline-shift="sub" font-size="70%">t</tspan> <tspan font-size="13" font-weight="normal">[3]</tspan></text>
+    <text class="r-t" x="1004" y="210" font-size="17" font-weight="bold">r<tspan baseline-shift="sub" font-size="70%">t</tspan> <tspan font-size="13" font-weight="normal">[1]</tspan></text>
+    <path class="wire" d="M1088,156 L1104,156" marker-end="url(#aw)"/>
+    <rect class="card" x="1110" y="106" width="118" height="100" rx="12" stroke-width="2"/>
+    <text class="lbl" x="1169" y="134" text-anchor="middle" font-size="14">concatenate</text>
+    <text class="lbl" x="1169" y="158" text-anchor="middle" font-size="15">32 + 3 + 1</text>
+    <text class="p-t" x="1169" y="190" text-anchor="middle" font-size="24" font-weight="900">= 36</text>
+  </g>
+  <g class="rv" data-step="6">
+    <path class="pwire" d="M1230,156 L1248,156" marker-end="url(#ap)"/>
+    <rect class="pbox" x="1254" y="106" width="140" height="100" rx="12" stroke-width="2.5"/>
+    <text class="p-t" x="1324" y="148" text-anchor="middle" font-size="22" font-weight="bold">LSTM</text>
+    <text class="p-t" x="1324" y="172" text-anchor="middle" font-size="14">256 hidden units</text>
+  </g>
+  <g class="rv" data-step="7">
+    <path class="pwire" d="M1396,156 L1440,156 L1440,76 L1324,76 L1324,100" stroke-dasharray="6 5" marker-end="url(#ap)"/>
+    <text class="p-t" x="1400" y="66" text-anchor="middle" font-size="14" font-weight="bold">h<tspan baseline-shift="sub" font-size="70%">t</tspan> [256]: memory so far</text>
+    <text class="p-t" x="1402" y="148" font-size="14" font-weight="bold">h<tspan baseline-shift="sub" font-size="70%">t+1</tspan></text>
+  </g>
+  <g class="rv" data-step="8">
+    <path class="pwire" d="M1324,208 L1324,230" marker-end="url(#ap)"/>
+    <rect class="mbox" x="1210" y="236" width="228" height="60" rx="12" stroke-width="2.5"/>
+    <text class="m-t" x="1324" y="262" text-anchor="middle" font-size="17" font-weight="bold">MDN layer</text>
+  </g>
+  <g class="rv" data-step="8"><text class="m-t" x="1324" y="284" text-anchor="middle" font-size="14">256 → 481 numbers</text></g>
+  <g class="rv" data-step="9">
+    <path class="mwire" d="M1324,298 L1324,322" marker-end="url(#am)"/>
+    <text class="m-t" x="990" y="318" font-size="14" font-weight="bold">OUTPUT at time t</text>
+    <rect class="mbox" x="990" y="326" width="460" height="216" rx="12" stroke-width="2.5"/>
+    <text class="lbl" x="1008" y="356" font-size="16" font-weight="bold">Next latent z<tspan baseline-shift="sub" font-size="70%">t+1</tspan>: for each of its 32 numbers</text>
+    <rect x="1008" y="370" width="140" height="40" rx="9" class="card" style="stroke:var(--gold)" stroke-width="2.5"/>
+    <text class="gold-t" x="1078" y="396" text-anchor="middle" font-size="15" font-weight="bold">5 weights</text>
+    <rect x="1156" y="370" width="130" height="40" rx="9" class="card" style="stroke:var(--b)" stroke-width="2.5"/>
+    <text class="b-t" x="1221" y="396" text-anchor="middle" font-size="15" font-weight="bold">5 means</text>
+    <rect x="1294" y="370" width="146" height="40" rx="9" class="card" style="stroke:var(--p)" stroke-width="2.5"/>
+    <text class="p-t" x="1367" y="396" text-anchor="middle" font-size="15" font-weight="bold">5 log variances</text>
+    <text class="r-t" x="1008" y="440" font-size="16" font-weight="bold">+ predicted reward r̂<tspan baseline-shift="sub" font-size="70%">t+1</tspan> [1]</text>
+    <text class="lbl" x="1008" y="474" font-size="18" font-weight="bold">Total: 5 × 3 × 32 + 1 = <tspan class="m-t" font-size="22">481</tspan></text>
+    <text class="mut" x="1008" y="502" font-size="13">K = 5 bumps per number is a design choice, not set by the 256 units.</text>
+    <text class="mut" x="1008" y="522" font-size="13">The 32 + reward come back as the next input during a dream.</text>
+  </g>
+  <!-- ======================= 4. CONTROLLER ======================= -->
+  <g class="rv" data-step="10">
+    <circle cx="1002" cy="582" r="13" style="fill:var(--r)"/><text x="1002" y="587" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--bg)">4</text>
+    <text class="r-t" x="1022" y="588" font-size="20" font-weight="bold">Controller (policy)</text>
+    <rect class="rbox" x="990" y="604" width="270" height="170" rx="12" stroke-width="2.5"/>
+    <text class="lbl" x="1006" y="632" font-size="15" font-weight="bold">Input: <tspan class="g-t">z<tspan baseline-shift="sub" font-size="70%">t</tspan></tspan> [32] + <tspan class="p-t">h<tspan baseline-shift="sub" font-size="70%">t</tspan></tspan> [256] = 288</text>
+    <text class="lbl" x="1006" y="660" font-size="15" font-weight="bold">Output: <tspan class="b-t">a<tspan baseline-shift="sub" font-size="70%">t</tspan></tspan> [3]</text>
+    <text class="mut" x="1006" y="680" font-size="13">steer, gas, brake</text>
+    <text class="lbl" x="1006" y="710" font-size="15">One linear layer: 288 × 3 + 3</text>
+    <text class="r-t" x="1006" y="734" font-size="15" font-weight="bold">= 867 weights</text>
+    <rect x="1004" y="744" width="236" height="24" rx="12" style="fill:var(--r)"/>
+    <text x="1122" y="761" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--bg)">learning: CMA-ES (no backprop)</text>
+    <!-- h from the LSTM down to the controller -->
+    <path class="pwire" d="M1396,190 L1468,190 L1468,566 L1240,566 L1240,598" marker-end="url(#ap)"/>
+  </g>
+  <g class="rv" data-step="10" data-mode="awake">
+    <!-- z from the VAE down to the controller -->
+    <path d="M846,166 L915,166 L915,640 L984,640" fill="none" style="stroke:var(--bg)" stroke-width="9"/>
+    <path class="gwire" d="M846,166 L915,166 L915,640 L984,640" marker-end="url(#ag)"/>
+    <text class="g-t" x="908" y="630" text-anchor="end" font-size="15" font-weight="bold">z<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+  </g>
+
+  <!-- ======================= right environment ======================= -->
+  <g class="rv" data-step="11" data-mode="awake">
+    <path class="bwire" d="M1262,660 L1306,660" marker-end="url(#ab)"/>
+    <text class="b-t" x="1284" y="650" text-anchor="middle" font-size="14" font-weight="bold">a<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+    <rect class="gbox" x="1312" y="604" width="170" height="150" rx="12" stroke-width="2.5"/>
+    <text class="g-t" x="1397" y="628" text-anchor="middle" font-size="14" font-weight="bold">Env: CarRacing-v0</text>
+    <rect x="1324" y="638" width="146" height="104" rx="5" style="fill:var(--grass)"/>
+    <path d="M1336 734 C 1356 680, 1440 700, 1458 650" fill="none" stroke="#c9ccce" stroke-width="16" stroke-linecap="round"/>
+    <rect x="1390" y="684" width="10" height="16" rx="2" fill="#c0392b" stroke="#fff" stroke-width="1.2" transform="rotate(20 1395 692)"/>
+  </g>
+
+  <!-- ======================= loop closes ======================= -->
+  <g class="rv" data-step="12" data-mode="awake">
+    <path class="rwire" d="M1397,756 L1397,782" stroke-width="3" marker-end="url(#arBig)"/>
+    <rect class="rbox" x="1298" y="786" width="200" height="56" rx="10" stroke-width="2.5"/>
+    <text class="r-t" x="1398" y="808" text-anchor="middle" font-size="13" font-weight="bold">next frame I<tspan baseline-shift="sub" font-size="70%">t+1</tspan> + reward r<tspan baseline-shift="sub" font-size="70%">t+1</tspan></text>
+    <text class="r-t" x="1398" y="830" text-anchor="middle" font-size="13">new frame → VAE, loop repeats</text>
+  </g>
+  <g class="rv" data-step="12">
+    <path class="bwire bflow" d="M1262,672 L1274,672 L1274,800 L935,800 L935,164 L984,164" marker-end="url(#ab)"/>
+    <text class="b-t" x="1130" y="820" text-anchor="middle" font-size="14" font-weight="bold">a<tspan baseline-shift="sub" font-size="70%">t</tspan> also goes back into the world model</text>
+  </g>
+
+
+  <!-- ======================= PHASE CARDS ======================= -->
+  <g class="rv" data-step="9" data-mode="awake">
+    <rect class="card" x="20" y="612" width="410" height="226" rx="14" style="stroke:var(--b)" stroke-width="3"/>
+    <text class="b-t" x="40" y="644" font-size="18" font-weight="900" letter-spacing="0.5">TRAINING: offline, done once</text>
+    <g id="phaseTrain"></g>
+  </g>
+  <g class="rv" data-step="10" data-mode="awake">
+    <rect class="gbox" x="444" y="612" width="410" height="226" rx="14" stroke-width="3"/>
+    <text class="g-t" x="464" y="644" font-size="18" font-weight="900" letter-spacing="0.5">DRIVING: live, every timestep</text>
+    <g id="phaseDrive"></g>
+    <rect x="120" y="392" width="200" height="36" rx="18" style="fill:var(--b)"/>
+    <text x="220" y="416" text-anchor="middle" font-size="16" font-weight="bold" style="fill:var(--bg)">training only</text>
+    <rect x="545" y="404" width="200" height="36" rx="18" style="fill:var(--b)"/>
+    <text x="645" y="428" text-anchor="middle" font-size="16" font-weight="bold" style="fill:var(--bg)">training only</text>
+    <rect x="700" y="58" width="152" height="26" rx="13" style="fill:var(--muted)"/>
+    <text x="776" y="76" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--bg)">frozen · used live</text>
+  </g>
+  <g class="rv" data-step="10">
+    <rect x="1300" y="14" width="86" height="26" rx="13" style="fill:var(--muted)"/>
+    <text x="1343" y="32" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--bg)">frozen</text>
+  </g>
+  <!-- ======================= DREAM MODE ======================= -->
+  <g class="rv" data-mode="dream">
+    <path class="mwire flow" d="M988,440 L955,440 L955,112 L984,112" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#am)"/>
+    <path class="mwire flow" d="M955,212 L984,212" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#am)"/>
+    <path class="mwire flow" d="M955,440 L955,640 L984,640" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#am)"/>
+    <text class="m-t" x="948" y="62" text-anchor="end" font-size="15" font-weight="bold">dream loop: z<tspan baseline-shift="sub" font-size="70%">t+1</tspan> and r̂<tspan baseline-shift="sub" font-size="70%">t+1</tspan> fed back</text>
+  </g>
+
+  <!-- dream 1: what changes -->
+  <g class="rv" data-mode="dream" data-dstep="0" data-dmax="0">
+    <g transform="translate(30,0) scale(0.955) translate(-30,0)">
+    <text class="m-t" x="30" y="80" font-size="28" font-weight="900">Dream: the world model becomes the game</text>
+    <g id="dCompare"></g>
     </g>
-    <!-- step6 concat -> LSTM -->
-    <g class="reveal" data-step="6"><path d="M1052,140 L1066,138" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#ap)"/></g>
-    <!-- step7 hidden recurrence -->
-    <g class="reveal" data-step="7">
-      <path d="M1182,138 L1214,138" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ag)"/>
-      <path d="M1214,138 L1236,138 L1236,60 L1123,60 L1123,96" fill="none" stroke="#9aa2af" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#ag)"/>
+  </g>
+
+  <!-- dream 2: run the dream -->
+  <g class="rv" data-mode="dream" data-dstep="1" data-dmax="1">
+    <g transform="translate(30,0) scale(0.955) translate(-30,0)">
+    <text class="m-t" x="30" y="80" font-size="28" font-weight="900">Run the dream</text>
+    <rect class="card" x="30" y="106" width="440" height="300" rx="14" style="stroke:var(--m)" stroke-width="2"/>
+    <text class="m-t" x="48" y="134" font-size="16" font-weight="bold">sampled z<tspan baseline-shift="sub" font-size="70%">t+1</tspan> <tspan class="mut" font-weight="normal" font-size="13">(16 of its 32 numbers)</tspan></text>
+    <g id="dBars"></g>
+    <rect class="card" x="490" y="106" width="440" height="300" rx="14" style="stroke:var(--r)" stroke-width="2"/>
+    <text class="r-t" x="508" y="134" font-size="16" font-weight="bold">controller's action a<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+    <g id="dAct"></g>
+    <rect class="card" x="30" y="422" width="900" height="120" rx="14" stroke-width="2"/>
+    <text class="lbl" x="48" y="450" font-size="16" font-weight="bold">imagined timeline</text>
+    <text id="dT" class="m-t" x="200" y="450" font-size="16" font-weight="bold">t = 0</text>
+    <g id="dStrip"></g>
+    <foreignObject x="480" y="426" width="440" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end">
+        <button class="draw" id="dRun">▶ Play</button><button class="draw" id="dStepBtn" style="background:transparent;color:var(--m);border-color:var(--m)">One step</button>
+      </div>
+    </foreignObject>
+    <rect class="mbox" x="30" y="558" width="440" height="66" rx="14" stroke-width="2"/>
+    <text class="m-t" x="48" y="584" font-size="15" font-weight="bold">predicted reward this step</text>
+    <text id="dR" class="m-t" x="452" y="610" text-anchor="end" font-size="24" font-weight="900">r̂ = 0.0</text>
+    <rect class="mbox" x="490" y="558" width="440" height="66" rx="14" stroke-width="2"/>
+    <text class="m-t" x="508" y="584" font-size="15" font-weight="bold">total dream reward so far</text>
+    <text id="dTot" class="m-t" x="912" y="610" text-anchor="end" font-size="24" font-weight="900">0.0</text>
+    <text class="mut" x="30" y="652" font-size="14">Illustrative numbers. Each step: sample z, the controller acts, the MDN-RNN predicts the next z and r̂.</text>
+    <text class="mut" x="30" y="672" font-size="14">No pixels anywhere: the whole dream runs on 32 numbers per step, which is why it is so fast.</text>
     </g>
-    <!-- step8 LSTM -> MDN out -->
-    <g class="reveal" data-step="8"><path d="M1100,174 L1093,198" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ap)"/></g>
-    <!-- step9 MDN out -> output box -->
-    <g class="reveal" data-step="9"><path d="M1060,252 L1030,286" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ap)"/></g>
-    <!-- step10 RNN -> controller (z green, h purple) -->
-    <g class="reveal" data-step="10">
-      <path d="M876,98 L864,98 L864,510 L882,510" fill="none" stroke="#1a8a3a" stroke-width="1.7" marker-end="url(#agr)"/>
-      <path d="M1214,138 L1282,138 L1282,588 L1096,588" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ap)"/>
+  </g>
+
+  <!-- dream 3: train in the dream + cheating -->
+  <g class="rv" data-mode="dream" data-dstep="2" data-dmax="2">
+    <g transform="translate(30,0) scale(0.955) translate(-30,0)">
+    <text class="m-t" x="30" y="80" font-size="28" font-weight="900">Train the controller inside the dream</text>
+    <g id="dTrain"></g>
+    <rect class="rbox" x="30" y="470" width="900" height="210" rx="14" stroke-width="3"/>
+    <text class="r-t" x="52" y="504" font-size="21" font-weight="900">The catch: the dream can be cheated</text>
+    <g id="dCheat"></g>
     </g>
-    <!-- step11 controller -> env -->
-    <g class="reveal" data-step="11" data-mode="awake"><path d="M1096,528 L1148,522" fill="none" stroke="#2f6df0" stroke-width="1.7" marker-end="url(#ab)"/></g>
-    <!-- step12 env -> VAE (awake) ; action -> RNN (shared) -->
-    <g class="reveal" data-step="12" data-mode="awake">
-      <path d="M1245,474 L1245,54 L612,54 L612,62" fill="none" stroke="#e0342b" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ard)"/>
+  </g>
+
+  <!-- dream 4: back to reality -->
+  <g class="rv" data-mode="dream" data-dstep="3">
+    <g transform="translate(30,0) scale(0.955) translate(-30,0)">
+    <text class="m-t" x="30" y="80" font-size="28" font-weight="900">Back to reality: does it transfer?</text>
+    <text class="mut" x="30" y="106" font-size="14">DoomTakeCover, trained only in the dream (Ha &amp; Schmidhuber, 2018). Score = timesteps survived.</text>
+    <rect class="card" x="30" y="120" width="900" height="400" rx="14" stroke-width="2"/>
+    <g id="dChart"></g>
+    <foreignObject x="30" y="530" width="900" height="50">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" id="tauBtns"><span>temperature τ:</span></div>
+    </foreignObject>
+    <g id="dRead"></g>
     </g>
-    <g class="reveal" data-step="12">
-      <path d="M884,556 L842,556 L842,150 L872,150" fill="none" stroke="#2f6df0" stroke-width="1.6" marker-end="url(#ab)"/>
-    </g>
-    <!-- step14 DREAM: sampled latent + predicted reward fed back (one strand) -->
-    <g class="reveal" data-step="14" data-mode="dream">
-      <path d="M876,360 L856,360 L856,104 L874,104" fill="none" stroke="#c026a3" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#adm)"/>
-    </g>
-  </svg>
-
-  <!-- ================= SECTION TITLES ================= -->
-  <div class="stitle reveal" data-step="1" data-mode="awake" style="left:20px;  top:34px; color:var(--green)">1) Data collection from the environment (rollout)</div>
-  <div class="stitle reveal" data-step="3" data-mode="awake" style="left:430px; top:34px; color:var(--blue)">2) VAE encoder (trained offline)</div>
-  <div class="stitle reveal" data-step="5" style="left:872px; top:34px; color:var(--purple)">3) MDN-RNN (world model)</div>
-
-  <!-- ================= 1. DATA COLLECTION ================= -->
-  <div class="box g reveal" data-step="1" data-mode="awake" style="left:40px; top:70px; width:200px; height:142px; padding:6px 8px">
-    <div style="font-weight:700; font-size:11.5px; margin-bottom:4px">Environment: CarRacing-v0</div>
-    <svg width="184" height="104" viewBox="0 0 184 104">
-      <rect x="0" y="0" width="184" height="104" rx="4" fill="#5fae63"/>
-      <path d="M20 96 C 40 40, 150 60, 160 12" fill="none" stroke="#c9ccce" stroke-width="20" stroke-linecap="round"/>
-      <path d="M20 96 C 40 40, 150 60, 160 12" fill="none" stroke="#e2453b" stroke-width="1.5" stroke-dasharray="5 6"/>
-      <rect x="70" y="60" width="12" height="18" rx="2" fill="#c0392b" transform="rotate(18 76 69)"/>
-    </svg>
-  </div>
-
-  <div class="lab reveal" data-step="1" data-mode="awake" style="left:266px; top:76px; width:132px">
-    image I<sub>t</sub><br><span class="tiny">(64&times;64&times;3)</span><br><br>
-    <span class="va">action a<sub>t</sub></span> <span class="tiny">(steer, accel, brake) [3]</span><br><br>
-    <span class="vr">reward r<sub>t</sub></span> <span class="tiny">[1]</span><br><br>
-    done d<sub>t</sub> <span class="tiny">[1]</span>
-  </div>
-
-  <!-- rollout grid -->
-  <div class="reveal" data-step="2" data-mode="awake" style="position:absolute; left:15px; top:250px">
-    <table class="tbl">
-      <tr><td class="l" style="border:none;background:none"></td><td class="h">t=0</td><td class="h">t=1</td><td class="h">t=2</td><td class="h">&hellip;</td><td class="h">t=T-1</td></tr>
-      <tr><td class="l">image I<sub>t</sub></td><td>I<sub>0</sub></td><td>I<sub>1</sub></td><td>I<sub>2</sub></td><td>&hellip;</td><td>I<sub>T-1</sub></td></tr>
-      <tr><td class="l" style="color:var(--blue)">action a<sub>t</sub></td><td>a<sub>0</sub></td><td>a<sub>1</sub></td><td>a<sub>2</sub></td><td>&hellip;</td><td>a<sub>T-1</sub></td></tr>
-      <tr><td class="l" style="color:var(--red)">reward r<sub>t</sub></td><td>r<sub>0</sub></td><td>r<sub>1</sub></td><td>r<sub>2</sub></td><td>&hellip;</td><td>r<sub>T-1</sub></td></tr>
-      <tr><td class="l">done d<sub>t</sub></td><td>d<sub>0</sub></td><td>d<sub>1</sub></td><td>d<sub>2</sub></td><td>&hellip;</td><td>d<sub>T-1</sub></td></tr>
-    </table>
-    <div class="tiny" style="margin-top:6px">Saved rollout dataset (per timestep): ( I<sub>t</sub>, a<sub>t</sub>, r<sub>t</sub>, d<sub>t</sub> )</div>
-  </div>
-
-  <!-- ================= 2. VAE ENCODER ================= -->
-  <div class="box b reveal" data-step="3" data-mode="awake" style="left:412px; top:64px; width:408px; height:196px">
-    <div style="position:absolute; left:12px; top:44px" class="small">image I<sub>t</sub><br><span class="tiny">(64&times;64&times;3)</span><br><span class="tiny">12,288 values</span></div>
-    <svg style="position:absolute; left:96px; top:34px" width="96" height="110" viewBox="0 0 96 110">
-      <polygon points="6,14 60,30 60,80 6,96" fill="#cfe0fb" stroke="#7aa5f0" stroke-width="1.5"/>
-      <text x="14" y="52" font-size="11" font-weight="700" fill="#204a9a">VAE</text>
-      <text x="10" y="66" font-size="9" fill="#204a9a">Encoder</text>
-      <text x="20" y="79" font-size="8.5" fill="#204a9a">(CNN)</text>
-    </svg>
-    <div class="small" style="position:absolute; left:206px; top:44px">&mu;<sub>t</sub> <span class="tiny">[32]</span></div>
-    <div class="small" style="position:absolute; left:206px; top:96px">log &sigma;<sup>2</sup><sub>t</sub> <span class="tiny">[32]</span></div>
-    <div class="box o" style="left:262px; top:44px; width:132px; height:96px; background:#fbf1df; border-color:#e8c99a; border-style:solid">
-      <div class="small" style="font-weight:700; margin-bottom:2px">Reparameterization</div>
-      <div class="tiny">z<sub>t</sub> = &mu;<sub>t</sub> + &sigma;<sub>t</sub> &odot; &epsilon;</div>
-      <div class="tiny">&epsilon; ~ N(0, I)</div>
-    </div>
-  </div>
-  <div class="lab reveal" data-step="3" data-mode="awake" style="left:826px; top:102px"><span class="vz">latent z<sub>t</sub></span><br><span class="tiny">[32]</span></div>
-  <div class="tiny reveal" data-step="3" data-mode="awake" style="position:absolute; left:430px; top:236px; color:var(--blue); font-weight:600">
-    Output of VAE per timestep: (&mu;<sub>t</sub>, log &sigma;<sup>2</sup><sub>t</sub>) &isin; R<sup>32</sup> and sample z<sub>t</sub> &isin; R<sup>32</sup>
-  </div>
-
-  <!-- encoded table -->
-  <div class="tbox reveal" data-step="4" data-mode="awake" style="left:412px; top:280px; width:416px">
-    <div class="tiny" style="color:var(--blue); font-weight:600; margin-bottom:5px; text-align:center">After training the VAE, replace images with their encoded stats and samples</div>
-    <table class="tbl" style="margin:0 auto">
-      <tr><td class="l" style="border:none;background:none"></td><td class="h">t=0</td><td class="h">t=1</td><td class="h">t=2</td><td class="h">&hellip;</td><td class="h">t=T-1</td></tr>
-      <tr><td class="l">&mu;<sub>t</sub> [32]</td><td>&mu;<sub>0</sub></td><td>&mu;<sub>1</sub></td><td>&mu;<sub>2</sub></td><td>&hellip;</td><td>&mu;<sub>T-1</sub></td></tr>
-      <tr><td class="l">log &sigma;<sup>2</sup><sub>t</sub> [32]</td><td>log&sigma;<sup>2</sup><sub>0</sub></td><td>log&sigma;<sup>2</sup><sub>1</sub></td><td>log&sigma;<sup>2</sup><sub>2</sub></td><td>&hellip;</td><td>log&sigma;<sup>2</sup><sub>T-1</sub></td></tr>
-      <tr><td class="l" style="color:var(--green)">z<sub>t</sub> [32]</td><td>z<sub>0</sub></td><td>z<sub>1</sub></td><td>z<sub>2</sub></td><td>&hellip;</td><td>z<sub>T-1</sub></td></tr>
-      <tr><td class="l" style="color:var(--blue)">a<sub>t</sub> [3]</td><td>a<sub>0</sub></td><td>a<sub>1</sub></td><td>a<sub>2</sub></td><td>&hellip;</td><td>a<sub>T-1</sub></td></tr>
-      <tr><td class="l" style="color:var(--red)">r<sub>t</sub> [1]</td><td>r<sub>0</sub></td><td>r<sub>1</sub></td><td>r<sub>2</sub></td><td>&hellip;</td><td>r<sub>T-1</sub></td></tr>
-      <tr><td class="l">d<sub>t</sub> [1]</td><td>d<sub>0</sub></td><td>d<sub>1</sub></td><td>d<sub>2</sub></td><td>&hellip;</td><td>d<sub>T-1</sub></td></tr>
-    </table>
-  </div>
-  <div class="box g reveal" data-step="4" data-mode="awake" style="left:470px; top:462px; width:308px; height:auto; background:#eefaf0; border-color:#9ad0ab">
-    <div class="tiny">Sample z<sub>t</sub> ~ N( &mu;<sub>t</sub>, diag(&sigma;<sup>2</sup><sub>t</sub>) ) to feed the world model</div>
-  </div>
-
-  <!-- ================= 3. MDN-RNN ================= -->
-  <div class="lab reveal" data-step="5" style="left:876px; top:58px; color:var(--purple); font-weight:600">INPUT at time t</div>
-  <div class="box p reveal" data-step="5" style="left:876px; top:80px; width:56px; height:110px; padding:6px">
-    <div class="small vz">z<sub>t</sub> <span class="tiny">[32]</span></div>
-    <div class="small va" style="margin-top:10px">a<sub>t</sub> <span class="tiny">[3]</span></div>
-    <div class="small vr" style="margin-top:10px">r<sub>t</sub> <span class="tiny">[1]</span></div>
-  </div>
-  <div class="box reveal" data-step="5" style="left:946px; top:104px; width:104px; height:72px; padding:6px; font-size:10.5px">
-    Concatenate at each timestep:<br>[32 + 3 + 1] = <b>36</b>
-  </div>
-
-  <div class="box p reveal" data-step="6" style="left:1066px; top:100px; width:114px; height:74px; text-align:center; padding:10px 6px">
-    <div style="font-weight:700; font-size:12px">LSTM</div>
-    <div class="tiny">256 hidden units</div>
-  </div>
-
-  <div class="lab reveal tiny" data-step="7" style="left:1040px; top:82px">h<sub>t-1</sub> [256]</div>
-  <div class="lab reveal tiny" data-step="7" style="left:1188px; top:118px">h<sub>t</sub> [256]</div>
-
-  <div class="box p reveal" data-step="8" data-dstep-max="2" style="left:1000px; top:198px; width:178px; height:54px; padding:6px; text-align:center">
-    <div style="font-weight:700; font-size:11px">MDN Output Layer</div>
-    <div class="tiny">mixtures of Gaussians per latent dimension</div>
-  </div>
-
-  <div class="lab reveal" data-step="9" style="left:876px; top:266px; color:var(--purple); font-weight:600">OUTPUT at time t</div>
-  <div class="box p reveal" data-step="9" data-dstep-max="2" style="left:876px; top:286px; width:318px; height:168px; padding:8px 10px; font-size:11px">
-    <b class="blk">For next latent state z<sub>t+1</sub></b> <span class="tiny">(per each of 32 dimensions)</span><br>
-    &bull; 5 means &nbsp; &bull; 5 log variances &nbsp; &bull; 5 mixture probabilities<br>
-    <span class="tiny">plus predicted reward r&#770;<sub>t+1</sub> [1]</span>
-    <div class="tiny" style="color:var(--purple); margin-top:6px">
-      MDN uses K = 5 mixture components per latent dimension (design choice / hyperparameter), not set by the 256 hidden units.
-    </div>
-    <div class="tiny" style="margin-top:5px; font-weight:600">
-      Total outputs per timestep: 5 &times; 3 &times; 32 + 1 = <b>481</b><br>
-      <span style="font-weight:400">(3 = mean, log var, mixture prob; +1 for reward)</span>
-    </div>
-  </div>
-
-  <!-- ================= 4. CONTROLLER ================= -->
-  <div class="lab reveal" data-step="10" style="left:838px; top:486px; color:var(--green); font-weight:700; font-size:11px">z<sub>t</sub></div>
-  <div class="stitle reveal" data-step="10" style="left:890px; top:474px; color:var(--red); font-size:12.5px">4) Controller (policy)</div>
-  <div class="box r reveal" data-step="10" style="left:882px; top:496px; width:214px; height:104px; padding:7px 9px; font-size:10.5px">
-    <div class="tiny">Takes current latent and world model state. Outputs action a<sub>t</sub> (steer, accel, brake) [3].</div>
-    <div class="box" style="left:8px; top:44px; width:196px; height:24px; padding:3px 6px; font-size:10px; background:#f7faff">
-      Input: <span class="vz">z<sub>t</sub></span> [32], <span class="vr" style="color:#7c3aed">h<sub>t</sub></span> [256]
-    </div>
-    <div class="box" style="left:8px; top:74px; width:120px; height:24px; padding:3px 6px; font-size:10px; background:#fff5f4">
-      Output: <span class="va">a<sub>t</sub></span> [3]
-    </div>
-  </div>
-
-  <!-- right environment -->
-  <div class="box g reveal" data-step="11" data-mode="awake" style="left:1150px; top:474px; width:110px; height:96px; padding:5px 6px">
-    <div class="tiny" style="font-weight:700; margin-bottom:2px">Env: CarRacing-v0</div>
-    <svg width="96" height="58" viewBox="0 0 96 58">
-      <rect width="96" height="58" rx="3" fill="#5fae63"/>
-      <path d="M10 52 C 24 22, 78 34, 86 8" fill="none" stroke="#c9ccce" stroke-width="12" stroke-linecap="round"/>
-      <rect x="40" y="30" width="8" height="12" rx="2" fill="#c0392b" transform="rotate(16 44 36)"/>
-    </svg>
-  </div>
-  <div class="lab reveal" data-step="11" data-mode="awake" style="left:1104px; top:506px; color:var(--blue); font-weight:600; font-size:10px">a<sub>t</sub> [3]</div>
-
-  <!-- loop-back labels -->
-  <div class="lab reveal" data-step="12" data-mode="awake" style="left:636px; top:40px; color:var(--red); font-size:10px">
-    next frame I<sub>t+1</sub> to VAE
-  </div>
-  <div class="lab reveal" data-step="12" style="left:806px; top:540px; color:var(--blue); font-weight:600; font-size:10px">a<sub>t</sub> [3]</div>
-
-  <!-- dream labels (step 14) -->
-  <div class="lab reveal" data-step="14" data-mode="dream" style="left:690px; top:84px; width:184px; text-align:right; color:#c026a3; font-weight:700; font-size:11px">dream loop: z<sub>t+1</sub> + r&#770;<sub>t+1</sub> fed back</div>
-  <div class="lab reveal" data-step="14" data-mode="dream" data-dstep-max="2" style="left:26px; top:150px; width:290px; color:#c026a3; font-weight:700; font-size:15px; line-height:1.35">Dream mode: imagined rollout<br><span style="font-weight:400; font-size:12px; color:#7a2f6a">No environment, no VAE. The model runs the world by itself, one sampled latent at a time.</span></div>
-  <!-- DREAM extra: MDN mixture panel (dstep 1) -->
-  <div class="reveal" data-mode="dream" data-dstep="1" data-dstep-max="2" style="position:absolute; left:120px; top:232px; width:588px">
-    <div style="font-weight:700; color:#7a2f6a; font-size:13px; margin-bottom:3px">MDN output for one of the 32 latent dimensions <span style="font-weight:400; color:#9a6a90">(illustrative)</span></div>
-    <svg id="mixPlot" viewBox="0 0 560 220" style="width:560px; height:220px; background:#fbf5fb; border:1px solid #e7d3e6; border-radius:8px"></svg>
-    <div style="font-size:11px; color:#4b5563; margin-top:4px; line-height:1.45">
-      Dashed: the 5 mixture components (center = mean, width = log-variance, height = mixture weight). Solid: their sum, the predicted distribution for this dimension. Gold: one sampled z<sub>t+1</sub>.
-    </div>
-    <div style="display:inline-block; margin-top:6px; padding:4px 10px; border-radius:8px; background:#fdeaf6; border:1px solid #e7bcd9; color:#a01f7a; font-weight:700; font-size:12px">predicted reward r&#770;<sub>t+1</sub> = +0.7</div>
-  </div>
-  <!-- DREAM extra: temperature control (dstep 2) -->
-  <div class="reveal" data-mode="dream" data-dstep="2" data-dstep-max="2" style="position:absolute; left:120px; top:556px; width:588px">
-    <div style="display:flex; align-items:center; gap:12px">
-      <label for="tempSlider" style="font-weight:700; color:#7a2f6a; font-size:13px; white-space:nowrap">temperature &tau; = <span id="tval">1.00</span></label>
-      <input id="tempSlider" type="range" min="0.3" max="2" step="0.05" value="1" style="flex:1">
-    </div>
-    <div style="font-size:11px; color:#4b5563; margin-top:4px; line-height:1.45">
-      Low &tau; sharpens toward the tallest component and narrows it (confident). High &tau; flattens the weights and widens the humps (uncertain). Each change resamples z, so the gold mark scatters more at high &tau;.
-    </div>
-  </div>
-  <!-- K=1 variants of the in-loop output (this page only) -->
-  <div class="box p reveal" data-mode="dream" data-dstep="3" style="left:1000px; top:198px; width:178px; height:54px; padding:6px; text-align:center">
-    <div style="font-weight:700; font-size:11px">MDN Output Layer</div>
-    <div class="tiny">a single Gaussian per latent dimension</div>
-  </div>
-  <div class="box p reveal" data-mode="dream" data-dstep="3" style="left:876px; top:286px; width:318px; height:168px; padding:8px 10px; font-size:11px">
-    <b class="blk">For next latent state z<sub>t+1</sub></b> <span class="tiny">(per each of 32 dimensions)</span><br>
-    &bull; 1 mean &nbsp; &bull; 1 log variance &nbsp; <span class="tiny">(no mixture weights)</span><br>
-    <span class="tiny">plus predicted reward r&#770;<sub>t+1</sub> [1]</span>
-    <div class="tiny" style="color:#b23b37; margin-top:6px">
-      K = 1: a single Gaussian per latent dimension. Only one future, no branching.
-    </div>
-    <div class="tiny" style="margin-top:5px; font-weight:600">
-      Total outputs per timestep: 1 &times; 2 &times; 32 + 1 = <b>65</b><br>
-      <span style="font-weight:400">(2 = mean, log var; +1 for reward)</span>
-    </div>
-  </div>
-  <!-- DREAM extra: K = 1 page (dstep 3) -->
-  <div class="reveal" data-mode="dream" data-dstep="3" style="position:absolute; left:24px; top:150px; width:600px">
-    <div style="font-weight:700; color:#7a2f6a; font-size:15px; margin-bottom:4px">MDN output with K = 1 <span style="font-weight:400; font-size:12px; color:#9a6a90">(single Gaussian per dimension, illustrative)</span></div>
-    <svg id="mix1Plot" viewBox="0 0 560 220" style="width:600px; height:210px; background:#fbf5fb; border:1px solid #e7d3e6; border-radius:8px"></svg>
-    <div style="font-size:12px; color:#4b5563; margin-top:6px; line-height:1.5; width:600px">
-      Faint dashed: what the K = 5 mixture could say (two humps). Solid red: the single Gaussian, forced onto one bump centered on the <b>average</b> of the options, which sits in the valley the real track never visits.
-    </div>
-  </div>
-  <div class="reveal" data-mode="dream" data-dstep="3" style="position:absolute; left:24px; top:438px; width:790px; font-size:11.5px; color:#374151; line-height:1.55">
-    <div style="font-weight:700; color:#7a2f6a; font-size:15px; margin-bottom:5px">What choosing K = 1 really does</div>
-    <div style="margin-bottom:5px"><b>The math shrinks.</b> Per dimension, the 5 means, 5 log-variances, and 5 weights collapse to one mean and one log-variance; the weights disappear because with one component the weight is always 1. Per-dimension output falls from 15 numbers to 2, and the model's per-step output drops from 5 &times; 3 &times; 32 + 1 = 481 to 1 &times; 2 &times; 32 + 1 = 65.</div>
-    <div style="margin-bottom:5px"><b>It still runs, which is what hides the problem.</b> You still predict a distribution over the next latent, still sample z from it, and temperature still scales its width. Nothing breaks mechanically, so the failure is quiet rather than loud.</div>
-    <div style="margin-bottom:5px"><b>One hump means one future.</b> A single Gaussian has exactly one peak. When the real next latent could go two ways, the track forking left or right, K = 1 cannot hold both at once. It is forced to put its one peak on the average of the options.</div>
-    <div style="margin-bottom:5px"><b>The average can be a state that cannot happen.</b> Halfway between "turn left" and "turn right" is "drive into the median," a latent the real environment never produces. So the model does not merely lose detail, it confidently predicts an outcome that is invalid.</div>
-    <div style="margin-bottom:5px"><b>In a dream the error compounds.</b> You sample from that blurry bump, feed it back in, and predict again from an already-wrong state. Small averaging errors stack up step after step, and the imagined rollout drifts off the track.</div>
-    <div style="margin-bottom:5px"><b>Temperature loses half its job.</b> With only one mode, temperature can still widen or narrow the bump, but it can never shift belief from one option to another, because there is no second option to shift to.</div>
-    <div><b>The one-line idea.</b> K is how many futures the model is allowed to believe in at once. K = 1 commits to a single blended future; the mixture keeps several alive until it must choose. That is why the paper uses K = 5, and why K = 1 is the cautionary version.</div>
-  </div>
-
-  <!-- ================= REFERENCE ROW ================= -->
-  <div class="box g reveal" data-step="13" data-mode="awake" style="left:15px; top:498px; width:190px; height:186px; padding:7px 9px; font-size:10px">
-    <div style="font-weight:700; color:var(--green); margin-bottom:3px">What each piece does</div>
-    <div class="tiny"><b>VAE Encoder:</b> compresses the image (12,288 values) into a 32-D latent Gaussian (&mu;, log &sigma;<sup>2</sup>); z<sub>t</sub> is sampled from it.</div>
-    <div class="tiny" style="margin-top:4px"><b>MDN-RNN:</b> given z<sub>t</sub>, a<sub>t</sub> (and r<sub>t</sub>), predicts the distribution of the next latent z<sub>t+1</sub> and the next reward.</div>
-    <div class="tiny" style="margin-top:4px"><b>Controller:</b> uses z<sub>t</sub> and memory h<sub>t</sub> to choose the next action a<sub>t</sub>.</div>
-  </div>
-  <div class="box b reveal" data-step="13" data-mode="awake" style="left:214px; top:498px; width:174px; height:150px; padding:7px 9px; font-size:10px">
-    <div style="font-weight:700; color:var(--blue); margin-bottom:3px">Where inputs come from</div>
-    <div class="tiny"><span class="vz">z<sub>t</sub></span>: from the VAE (sampled latent).</div>
-    <div class="tiny" style="margin-top:3px"><span class="va">a<sub>t</sub></span>: action taken by the agent.</div>
-    <div class="tiny" style="margin-top:3px"><span class="vr">r<sub>t</sub></span>: reward returned by the environment.</div>
-    <div class="tiny" style="margin-top:5px">These are logged during rollout and stored with the images.</div>
-  </div>
-  <div class="box reveal" data-step="13" data-mode="awake" style="left:398px; top:498px; width:182px; height:186px; padding:7px 9px; font-size:10px">
-    <div style="font-weight:700; color:var(--green); margin-bottom:3px">Sizes summary</div>
-    <div class="tiny">Image: 64 &times; 64 &times; 3 = 12,288</div>
-    <div class="tiny">Latent z<sub>t</sub>: 32</div>
-    <div class="tiny">Action a<sub>t</sub>: 3 (steer, accel, brake)</div>
-    <div class="tiny">Reward r<sub>t</sub>: 1</div>
-    <div class="tiny">LSTM hidden state h<sub>t</sub>: 256</div>
-    <div class="tiny">MDN-RNN input per step: 32 + 3 + 1 = 36</div>
-    <div class="tiny">MDN output: 5 &times; 3 &times; 32 + 1 = 481</div>
-    <div class="tiny">MDN mixtures per latent dim: K = 5</div>
-  </div>
-  <div class="box reveal" data-step="13" data-mode="awake" style="left:590px; top:498px; width:196px; height:168px; padding:7px 9px; font-size:10px">
-    <div style="font-weight:700; margin-bottom:3px">Training loops</div>
-    <div class="tiny"><b>1) VAE (offline):</b> minimize reconstruction + KL loss.</div>
-    <div class="tiny" style="margin-top:4px"><b>2) World model (offline):</b> feed [z<sub>t</sub>, a<sub>t</sub>, r<sub>t</sub>] to the LSTM, predict z<sub>t+1</sub> (MDN) and reward; loss = NLL + reward MSE; backprop through time.</div>
-    <div class="tiny" style="margin-top:4px"><b>3) Control (online):</b> run the trained pieces and act at each step.</div>
-  </div>
-
-  <!-- notes -->
-  <div class="box dash reveal" data-step="13" data-mode="awake" style="left:596px; top:690px; width:200px; height:auto; padding:6px 9px; font-size:10px">
-    <span class="tiny"><b>Episode termination / logging:</b> done d<sub>t</sub> is used here only.</span>
-  </div>
-  <div class="box o reveal" data-step="13" data-mode="awake" style="left:1082px; top:606px; width:190px; height:auto; padding:7px 9px; font-size:10px">
-    <div style="font-weight:700; color:var(--orange); margin-bottom:2px">Note on K = 5 (design choice)</div>
-    <div class="tiny">K = 5 mixture components per latent dimension is chosen by the designer, not a consequence of the 256 hidden units. You can tune K (3, 5, 10) on validation performance.</div>
-  </div>
-
+  </g>
+</svg>
 </div>
-</div>
-
-<!-- CONTROL BAR -->
 <div class="bar">
   <div class="modes">
-    <button id="mAwake" class="seg active">Awake (real environment)</button>
-    <button id="mDream" class="seg">Dream (imagined rollout)</button>
+    <button id="mAwake" class="seg active">Awake (real game)</button>
+    <button id="mDream" class="seg">Dream (imagined)</button>
   </div>
   <button id="back">&#8592; Back</button>
   <div class="prog">
-    <div class="count" id="count">Step 0 of 14</div>
+    <div class="count" id="count">Ready</div>
     <div class="cue" id="cue"></div>
     <div class="dots" id="dots"></div>
   </div>
   <button id="next" class="primary">Next &#8594;</button>
-  <button class="ghost" id="reset" title="Home">Reset</button>
-  <button class="ghost" id="all" title="End">Reveal all</button>
-  <button class="ghost" id="fs" title="Full screen">Full screen</button>
+  <button class="ghost" id="reset">Reset</button>
+  <button class="ghost" id="all">Reveal all</button>
+  <button class="ghost" id="fs">Full screen</button>
 </div>
-
 <script>
-  var AWAKE_TOTAL = 13;
-  var cues = [
-    "Press Next (or the right arrow) to begin",
-    "Data collection: run the agent in CarRacing to gather frames, actions, rewards, and done flags.",
-    "Every timestep is logged into a rollout dataset: ( I<sub>t</sub>, a<sub>t</sub>, r<sub>t</sub>, d<sub>t</sub> ).",
-    "The VAE encoder compresses each 64&times;64&times;3 frame into a 32-D latent, giving a mean and a log variance, then samples z<sub>t</sub>.",
-    "After training the VAE, the stored frames are replaced by their encoded stats, so the world model trains on latents.",
-    "World model input: concatenate z<sub>t</sub>, a<sub>t</sub>, and r<sub>t</sub> into a 36-D vector at each timestep.",
-    "The LSTM with 256 hidden units carries the memory of the sequence.",
-    "The hidden state is recurrent: h<sub>t-1</sub> flows in, h<sub>t</sub> flows out and feeds the next step.",
-    "The LSTM feeds an MDN output layer, a mixture of Gaussians per latent dimension.",
-    "Output: a distribution over the next latent z<sub>t+1</sub> with K = 5 mixtures, plus a predicted reward, 481 numbers in total.",
-    "The controller reads the current latent z<sub>t</sub> and the world model state h<sub>t</sub>.",
-    "The controller outputs the action a<sub>t</sub> and applies it to the environment.",
-    "The loop closes: the environment returns the next frame, reward, and done, and the action also feeds back into the world model.",
-    "Reference: what each piece does, where inputs come from, the sizes, and the training loops."
-  ];
-  var dreamCue = "<b>Dream:</b> the next latent no longer comes from the VAE. It is sampled from the MDN output and looped back into the input (the magenta arrow). The reward is imagined too: the MDN's predicted reward is looped back as well. The environment, observation, and VAE are gone, and temperature sets how boldly each next latent is sampled.";
-  var dreamCues = [
-    dreamCue,
-    "MDN output for one latent dimension: five Gaussian components (dashed) and their sum (solid). Center is the mean, width is the log-variance, height is the mixture weight. The gold mark is one sampled z, and the reward is a single predicted number.",
-    "Drag temperature. Low &tau; sharpens toward the tallest component and narrows it; high &tau; flattens the weights and widens the humps. Each change resamples z, so the gold mark scatters more at high &tau;.",
-    "K = 1: the mixture collapses to one Gaussian per dimension, and the output block in the loop now shows the K = 1 math (1 &times; 2 &times; 32 + 1 = 65). One hump means one future, so at a branch it predicts the average of the options, a point that can be invalid. See the notes at left."
-  ];
-
-  var mode='awake', step=0, dstep=0, DREAM_MAX=3;
-  var els = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
-  var dotsWrap = document.getElementById('dots');
-  for (var i=0;i<AWAKE_TOTAL;i++){ dotsWrap.appendChild(document.createElement('i')); }
-  var dots = Array.prototype.slice.call(dotsWrap.children);
+(function(){
+  var NS='http://www.w3.org/2000/svg';
   function $(id){ return document.getElementById(id); }
+  function E(tag,attrs,parent,text){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(text!==undefined) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+  // text with _sub support: "z_t" style tokens written as [base, sub]
+  function T(parent,x,y,parts,attrs){ var t=E('text',Object.assign({x:x,y:y},attrs||{}),parent);
+    parts.forEach(function(p){ if(typeof p==='string'){ t.appendChild(document.createTextNode(p)); }
+      else { var s=E('tspan',{'baseline-shift':'sub','font-size':'70%'},t,p[0]); } }); return t; }
 
-  function render(){
-    els.forEach(function(el){
-      var m = el.getAttribute('data-mode') || 'shared', vis;
-      if(mode==='awake') vis = (m!=='dream') && (parseInt(el.dataset.step,10) <= step);
-      else vis = (m!=='awake') && (!el.dataset.dstep || parseInt(el.dataset.dstep,10) <= dstep) && (!el.dataset.dstepMax || dstep <= parseInt(el.dataset.dstepMax,10));
-      el.classList.toggle('on', vis);
-    });
-    var dreaming = (mode==='dream');
-    document.body.classList.toggle('dreaming', dreaming);
-    $('mAwake').classList.toggle('active', !dreaming);
-    $('mDream').classList.toggle('active', dreaming);
-    if(dreaming){
-      $('count').textContent = dstep===0 ? 'Dream (imagined rollout)' : 'Dream \u00b7 extra '+dstep+' / '+DREAM_MAX;
-      $('cue').innerHTML = dreamCues[dstep];
-      $('back').disabled=(dstep===0); $('next').disabled=(dstep===DREAM_MAX);
-      $('reset').disabled=false; $('all').disabled=false;
-    } else {
-      dots.forEach(function(d,i){ d.classList.toggle('done', i<step); });
-      $('count').textContent = 'Step '+step+' of '+AWAKE_TOTAL;
-      $('cue').innerHTML = cues[step];
-      $('back').disabled=(step===0); $('next').disabled=(step===AWAKE_TOTAL);
-      $('reset').disabled=false; $('all').disabled=false;
-    }
+  /* ---------- theme ---------- */
+  var themeSel=$('theme');
+  function setTheme(v){ document.body.setAttribute('data-theme',v); themeSel.value=v; try{ localStorage.setItem('wm-theme',v); }catch(e){} }
+  try{ var saved=localStorage.getItem('wm-theme'); if(saved) setTheme(saved); }catch(e){}
+  themeSel.onchange=function(){ setTheme(themeSel.value); };
+
+  /* ---------- tables ---------- */
+  function table(gid,x0,y0,colW,firstW,rowH,rows,cols){
+    var g=$(gid);
+    cols.forEach(function(c,j){ T(g,x0+firstW+colW*j+colW/2,y0,c,{'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'mut'}); });
+    rows.forEach(function(r,i){ var y=y0+(i+1)*rowH;
+      E('line',{x1:x0,y1:y-rowH+8,x2:x0+firstW+colW*cols.length,y2:y-rowH+8,'class':'tline'},g);
+      T(g,x0,y,r.label,{'font-size':15,'font-weight':'bold','class':r.cls});
+      r.cells.forEach(function(c,j){ T(g,x0+firstW+colW*j+colW/2,y,c,{'text-anchor':'middle','font-size':15,'class':'lbl'}); }); });
   }
-  function next(){ if(mode==='awake'){ if(step<AWAKE_TOTAL){ step++; render(); } } else { if(dstep<DREAM_MAX){ dstep++; render(); } } }
-  function back(){ if(mode==='awake'){ if(step>0){ step--; render(); } } else { if(dstep>0){ dstep--; render(); } } }
-  function setMode(m){ mode=m; render(); }
+  var cols=[['t=0'],['t=1'],['t=2'],['…'],['t=T-1']];
+  function row(label,cls,base){ return {label:label,cls:cls,cells:[[base,['0']],[base,['1']],[base,['2']],['…'],[base,['T-1']]]}; }
+  table('rolloutTbl',36,352,58,96,36,[row(['image I',['t']],'lbl','I'),row(['action a',['t']],'b-t','a'),row(['reward r',['t']],'r-t','r'),row(['done d',['t']],'lbl','d')],cols);
+  T($('rolloutTbl'),36,520,['Each column: ( I',['t'],', a',['t'],', r',['t'],', d',['t'],' )'],{'font-size':13,'class':'mut'});
+  table('statsTbl',456,350,58,102,30,[
+    row(['μ',['t'],' [32]'],'lbl','μ'), row(['log σ²',['t'],' [32]'],'lbl','logσ²'), row(['z',['t'],' [32]'],'g-t','z'),
+    row(['a',['t'],' [3]'],'b-t','a'), row(['r',['t'],' [1]'],'r-t','r'), row(['d',['t'],' [1]'],'lbl','d')],cols);
 
-  $('mAwake').onclick=function(){ setMode('awake'); };
-  $('mDream').onclick=function(){ setMode('dream'); };
+  /* ---------- phase cards ---------- */
+  function plist(gid,x,y0,items,col){ var g=$(gid);
+    items.forEach(function(it,i){ var y=y0+i*40;
+      E('circle',{cx:x+12,cy:y-5,r:12,style:'fill:var('+col+')'},g); E('text',{x:x+12,y:y,'text-anchor':'middle','font-size':13,'font-weight':'bold',style:'fill:var(--bg)'},g,String(i+1));
+      E('text',{x:x+32,y:y,'font-size':15,'class':'lbl','font-weight':it[1]?'bold':'normal'},g,it[0]); }); }
+  plist('phaseTrain',40,680,[['Drive randomly, save every frame (rollout table)'],['Train the VAE on those frames'],['Encode every frame into μ, log σ², z (stats table)'],['Train the MDN-RNN on those sequences']],'--b');
+  plist('phaseDrive',464,680,[['The game gives a brand-new frame'],['The frozen VAE encodes it into z, live'],['Controller: z + h → action → game'],['z, a, r → MDN-RNN: updates h, not its weights']],'--g');
+  T($('phaseDrive'),464,830,['The saved tables are not used here.'],{'font-size':15,'font-weight':'bold','class':'r-t'});
+
+  /* ---------- DREAM 1: what changes ---------- */
+  (function(){ var g=$('dCompare'), x0=30, cw=[210,345,345], y0=100, rh=64;
+    var heads=['','Awake (real game)','Dream (imagined)'], hc=['lbl','g-t','m-t'];
+    var rows=[['the first z, z₀','the VAE, from the first frame','the VAE, from one real frame'],
+              ['every next z','the game\'s frame, through the VAE','a sample from the MDN-RNN'],
+              ['the reward comes from','the game','the MDN-RNN\'s prediction r̂'],
+              ['the episode ends when','the game says done','the model predicts it, or a step limit'],
+              ['what is gone','nothing','the game, the VAE, the saved tables'],
+              ['what stays','MDN-RNN (frozen) + controller','MDN-RNN (frozen) + controller']];
+    var xs=[x0, x0+cw[0], x0+cw[0]+cw[1]];
+    E('rect',{x:xs[1],y:y0,width:cw[1],height:rh*(rows.length+1),rx:12,style:'fill:var(--gfill);stroke:var(--g)','stroke-width':2},g);
+    E('rect',{x:xs[2],y:y0,width:cw[2],height:rh*(rows.length+1),rx:12,style:'fill:var(--mfill);stroke:var(--m)','stroke-width':3},g);
+    heads.forEach(function(h,j){ if(h) E('text',{x:xs[j]+cw[j]/2,y:y0+40,'text-anchor':'middle','font-size':20,'font-weight':'bold','class':hc[j]},g,h); });
+    rows.forEach(function(r,i){ var y=y0+rh*(i+1);
+      E('line',{x1:x0,y1:y,x2:x0+cw[0]+cw[1]+cw[2],y2:y,'class':'tline'},g);
+      E('text',{x:x0+4,y:y+40,'font-size':16,'font-weight':'bold','class':'lbl'},g,r[0]);
+      E('text',{x:xs[1]+cw[1]/2,y:y+40,'text-anchor':'middle','font-size':16,'class':'lbl'},g,r[1]);
+      E('text',{x:xs[2]+cw[2]/2,y:y+40,'text-anchor':'middle','font-size':16,'font-weight':'bold','class':i===4?'r-t':'m-t'},g,r[2]); });
+    E('text',{x:x0,y:y0+rh*(rows.length+1)+38,'font-size':17,'font-weight':'bold','class':'lbl'},g,'The VAE is used once, to start the dream. After that the MDN-RNN plays the game,');
+    E('text',{x:x0,y:y0+rh*(rows.length+1)+62,'font-size':17,'font-weight':'bold','class':'lbl'},g,'in z-space: 32 numbers per step instead of 12,288 pixels.');
+  })();
+
+  /* ---------- DREAM 2: run the dream ---------- */
+  var NB=16, Z=[], dRunning=false, dTimer=null, dt=0, total=0, strip=[];
+  for(var i=0;i<NB;i++) Z.push((Math.random()-0.5)*1.6);
+  function gauss(){ var u=Math.random()||1e-9, v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  var bars=[], bx0=54, bw=25.5, bgap=1.7, bmid=262, bscale=80;
+  (function(){ var g=$('dBars');
+    E('line',{x1:48,y1:bmid,x2:452,y2:bmid,'class':'tline'},g);
+    for(var i=0;i<NB;i++) bars.push(E('rect',{x:bx0+i*bw,width:bw-4,rx:3,style:'fill:var(--m)'},g));
+    E('text',{x:250,y:392,'text-anchor':'middle','font-size':13,'class':'mut'},g,'each bar: one number of z, sampled from its 5 bumps');
+  })();
+  var wheel, gasR, brkR, steerT, gasT, brkT;
+  (function(){ var g=$('dAct');
+    wheel=E('g',{transform:'translate(600,250)'},g);
+    E('circle',{cx:0,cy:0,r:62,fill:'none',style:'stroke:var(--ink)','stroke-width':9},wheel);
+    E('line',{x1:-62,y1:0,x2:62,y2:0,style:'stroke:var(--ink)','stroke-width':7},wheel);
+    E('line',{x1:0,y1:0,x2:0,y2:62,style:'stroke:var(--ink)','stroke-width':7},wheel);
+    E('circle',{cx:0,cy:-62,r:7,style:'fill:var(--r)'},wheel);
+    steerT=E('text',{x:600,y:356,'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'lbl'},g,'steer 0.00');
+    E('text',{x:740,y:170,'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'g-t'},g,'gas');
+    E('text',{x:840,y:170,'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'r-t'},g,'brake');
+    E('rect',{x:715,y:180,width:50,height:160,rx:6,'class':'card'},g); E('rect',{x:815,y:180,width:50,height:160,rx:6,'class':'card'},g);
+    gasR=E('rect',{x:715,width:50,rx:6,style:'fill:var(--g)'},g); brkR=E('rect',{x:815,width:50,rx:6,style:'fill:var(--r)'},g);
+    gasT=E('text',{x:740,y:362,'text-anchor':'middle','font-size':14,'class':'lbl'},g,'0.00'); brkT=E('text',{x:840,y:362,'text-anchor':'middle','font-size':14,'class':'lbl'},g,'0.00');
+  })();
+  var stripG=$('dStrip'), SLOTS=10;
+  function z0slot(){ E('rect',{x:48,y:462,width:100,height:66,rx:8,'class':'gbox','stroke-width':2},stripG); E('text',{x:98,y:490,'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'g-t'},stripG,'start: z₀'); E('text',{x:98,y:512,'text-anchor':'middle','font-size':13,'class':'g-t'},stripG,'from the VAE'); }
+  function drawZ(){ bars.forEach(function(b,i){ var h=Math.abs(Z[i])*bscale; b.setAttribute('y',Z[i]>=0?bmid-h:bmid); b.setAttribute('height',Math.max(2,h)); }); }
+  function act(){ var s=Math.max(-1,Math.min(1,0.9*Z[0]-0.6*Z[3]+0.4*Z[7])), gas=Math.max(0.1,Math.min(1,0.7-0.5*Math.abs(s)+0.15*Z[5])), brk=Math.abs(s)>0.7?0.5:0;
+    wheel.setAttribute('transform','translate(600,250) rotate('+(s*90).toFixed(1)+')'); steerT.textContent='steer '+(s>=0?'+':'')+s.toFixed(2);
+    gasR.setAttribute('y',340-gas*160); gasR.setAttribute('height',gas*160); gasT.textContent=gas.toFixed(2);
+    brkR.setAttribute('y',340-brk*160); brkR.setAttribute('height',brk*160); brkT.textContent=brk.toFixed(2); return {s:s,gas:gas}; }
+  function dStep(){
+    dt++; for(var i=0;i<NB;i++) Z[i]=Math.max(-1.3,Math.min(1.3,0.8*Z[i]+0.35*gauss()));
+    drawZ(); var a=act();
+    var r=(Math.random()<0.25? 1000/40 : 0) - 0.1; total+=r;
+    $('dR').textContent='r̂ = '+(r>=0?'+':'')+r.toFixed(1); $('dTot').textContent=total.toFixed(1); $('dT').textContent='t = '+dt;
+    strip.push(Z.slice(0,8)); if(strip.length>SLOTS) strip.shift();
+    stripG.innerHTML=''; z0slot(); strip.forEach(function(zz,k){ var x=162+k*72;
+      E('rect',{x:x,y:462,width:64,height:66,rx:8,'class':'mbox','stroke-width':1.5},stripG);
+      zz.forEach(function(v,j){ var h=Math.abs(v)*18; E('rect',{x:x+6+j*7,y:v>=0?495-h:495,width:5,height:Math.max(1,h),style:'fill:var(--m)'},stripG); });
+      if(k<strip.length-1) E('text',{x:x+66,y:500,'font-size':12,'class':'m-t'},stripG,'›'); });
+  }
+  function dReset(){ if(dTimer) clearInterval(dTimer); dTimer=null; dRunning=false; dt=0; total=0; strip=[]; stripG.innerHTML=''; z0slot();
+    $('dRun').textContent='▶ Play'; document.body.classList.remove('flowing'); drawZ(); act();
+    $('dR').textContent='r̂ = 0.0'; $('dTot').textContent='0.0'; $('dT').textContent='t = 0'; }
+  $('dRun').onclick=function(){ if(dRunning){ clearInterval(dTimer); dRunning=false; this.textContent='▶ Play'; document.body.classList.remove('flowing'); }
+    else { dRunning=true; this.textContent='❚❚ Pause'; document.body.classList.add('flowing'); dStep(); dTimer=setInterval(dStep,900); } };
+  $('dStepBtn').onclick=function(){ dStep(); };
+  drawZ(); act(); z0slot();
+
+  /* ---------- DREAM 3: train + cheat ---------- */
+  (function(){ var g=$('dTrain');
+    var boxes=[[30,'1','A population of controllers','different sets of 867 weights','r'],[340,'2','Each plays dream episodes','no real game is touched','m'],[650,'3','Score = total dream reward r̂','CMA-ES keeps the best and','g']];
+    boxes.forEach(function(b){ var x=b[0];
+      E('rect',{x:x,y:110,width:280,height:150,rx:14,'class':b[4]+'box','stroke-width':3},g);
+      E('circle',{cx:x+30,cy:146,r:15,style:'fill:var(--'+b[4]+')'},g); E('text',{x:x+30,y:151,'text-anchor':'middle','font-size':15,'font-weight':'bold',style:'fill:var(--bg)'},g,b[1]);
+      E('text',{x:x+54,y:152,'font-size':16,'font-weight':'bold','class':b[4]+'-t'},g,b[2].length>24?b[2].slice(0,b[2].lastIndexOf(' ',24)):b[2]);
+      if(b[2].length>24) E('text',{x:x+54,y:174,'font-size':16,'font-weight':'bold','class':b[4]+'-t'},g,b[2].slice(b[2].lastIndexOf(' ',24)+1));
+      E('text',{x:x+20,y:216,'font-size':15,'class':'lbl'},g,b[3]); });
+    E('text',{x:670,y:238,'font-size':15,'class':'lbl'},g,'shifts the search toward them');
+    [[312,185],[622,185]].forEach(function(p){ E('path',{d:'M'+p[0]+','+p[1]+' L'+(p[0]+24)+','+p[1],'class':'wire','marker-end':'url(#aw)'},g); });
+    E('path',{d:'M790,262 L790,290 L170,290 L170,266','class':'gwire','stroke-dasharray':'6 5','marker-end':'url(#ag)'},g);
+    E('text',{x:480,y:314,'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'g-t'},g,'next generation, repeated for hundreds of generations');
+    E('text',{x:30,y:370,'font-size':17,'class':'lbl'},g,'The controller never sees the real game while it learns. Every score comes from the dream.');
+    E('text',{x:30,y:398,'font-size':17,'class':'lbl'},g,'Dream episodes are cheap: no rendering, no physics, just the MDN-RNN.');
+    E('text',{x:30,y:436,'font-size':15,'class':'mut'},g,'The MDN-RNN stays frozen the whole time. Only the 867 controller weights change.');
+    var c=$('dCheat'), items=[
+      ['The controller only knows the dream.','If the MDN-RNN has a blind spot, CMA-ES will find it and exploit it.'],
+      ['It really happened.','Ha\'s Doom agent learned moves that made the imagined monsters never fire.'],
+      ['Huge dream score, useless in reality.','The trick only works inside the model, not in the real game.']];
+    items.forEach(function(it,i){ var y=546+i*46;
+      E('circle',{cx:64,cy:y-6,r:13,style:'fill:var(--r)'},c); E('text',{x:64,y:y-1,'text-anchor':'middle','font-size':14,'font-weight':'bold',style:'fill:var(--bg)'},c,String(i+1));
+      var t=E('text',{x:88,y:y,'font-size':16,'class':'lbl'},c); E('tspan',{'font-weight':'bold'},t,it[0]+' '); E('tspan',{},t,it[1]); });
+    E('text',{x:52,y:668,'font-size':16,'font-weight':'bold','class':'m-t'},c,'The fix: raise the temperature τ, so the dream is noisier and harder to fool. Next step.');
+  })();
+
+  /* ---------- DREAM 4: temperature vs real score ---------- */
+  var TAUS=[[0.10,2086,193],[0.50,2060,196],[1.00,1145,868],[1.15,918,1092],[1.30,732,753]], TSEL=0;
+  function drawChart(){ var g=$('dChart'); g.innerHTML=''; var X0=110,X1=900,Y0=480,Y1=176,YM=2200;
+    function sy(v){ return Y0-v/YM*(Y0-Y1); }
+    [0,500,1000,1500,2000].forEach(function(v){ E('line',{x1:X0,y1:sy(v),x2:X1,y2:sy(v),'class':'tline'},g); E('text',{x:X0-10,y:sy(v)+5,'text-anchor':'end','font-size':13,'class':'mut'},g,String(v)); });
+    var gw=(X1-X0)/TAUS.length;
+    TAUS.forEach(function(r,i){ var cx=X0+gw*i+gw/2, sel=(i===TSEL), op=sel?1:0.35;
+      if(sel) E('rect',{x:cx-gw/2+6,y:Y1-14,width:gw-12,height:Y0-Y1+50,rx:10,style:'fill:var(--mfill);stroke:var(--m)','stroke-width':2},g);
+      E('rect',{x:cx-50,y:sy(r[1]),width:44,height:Y0-sy(r[1]),rx:4,style:'fill:var(--m);opacity:'+op},g);
+      E('rect',{x:cx+6,y:sy(r[2]),width:44,height:Y0-sy(r[2]),rx:4,style:'fill:var(--g);opacity:'+op},g);
+      if(sel){ E('text',{x:cx-28,y:sy(r[1])-8,'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'m-t'},g,String(r[1]));
+               E('text',{x:cx+28,y:sy(r[2])-8,'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'g-t'},g,String(r[2])); }
+      E('text',{x:cx,y:Y0+24,'text-anchor':'middle','font-size':16,'font-weight':sel?'bold':'normal','class':'lbl'},g,'τ = '+r[0].toFixed(2)); });
+    E('line',{x1:X0,y1:sy(820),x2:X1,y2:sy(820),style:'stroke:var(--gold)','stroke-width':2.5,'stroke-dasharray':'8 5'},g);
+
+    E('line',{x1:X0,y1:sy(210),x2:X1,y2:sy(210),style:'stroke:var(--muted)','stroke-width':2,'stroke-dasharray':'4 5'},g);
+
+    E('rect',{x:X0,y:132,width:16,height:16,rx:3,style:'fill:var(--m)'},g); E('text',{x:X0+22,y:145,'font-size':15,'font-weight':'bold','class':'m-t'},g,'score in the dream');
+    E('rect',{x:X0+200,y:132,width:16,height:16,rx:3,style:'fill:var(--g)'},g); E('text',{x:X0+222,y:145,'font-size':15,'font-weight':'bold','class':'g-t'},g,'score in the real game');
+    E('line',{x1:X0+420,y1:140,x2:X0+456,y2:140,style:'stroke:var(--gold)','stroke-width':2.5,'stroke-dasharray':'8 5'},g); E('text',{x:X0+462,y:145,'font-size':15,'font-weight':'bold','class':'gold-t'},g,'Gym leader 820');
+    E('line',{x1:X0+600,y1:140,x2:X0+636,y2:140,style:'stroke:var(--muted)','stroke-width':2,'stroke-dasharray':'4 5'},g); E('text',{x:X0+642,y:145,'font-size':15,'class':'mut'},g,'random 210');
+    var R=$('dRead'); R.innerHTML=''; var r=TAUS[TSEL], msg;
+    if(r[0]<0.6) msg=['Too calm a dream: easy to fool.','The controller scores '+r[1]+' in the dream but only '+r[2]+' for real, below the random policy.'];
+    else if(r[0]<1.1) msg=['Getting closer.','A noisier dream is harder to exploit, so more of the skill carries over: '+r[2]+' for real.'];
+    else if(r[0]<1.2) msg=['The sweet spot.','The dream score drops to '+r[1]+', but the real score is '+r[2]+', beating the Gym leader (820).'];
+    else msg=['Too wild a dream.','Now the dream is so noisy that the controller learns less: '+r[2]+' for real.'];
+    E('text',{x:30,y:608,'font-size':19,'font-weight':'bold','class':'m-t'},R,msg[0]); E('text',{x:30,y:634,'font-size':17,'class':'lbl'},R,msg[1]);
+    E('text',{x:30,y:664,'font-size':15,'class':'mut'},R,'Lesson: a harder dream gives a lower dream score but a controller that works in reality.');
+    Array.prototype.forEach.call(document.querySelectorAll('#tauBtns .kb'),function(b,i){ b.classList.toggle('active',i===TSEL); });
+  }
+  (function(){ var w=$('tauBtns'); TAUS.forEach(function(r,i){ var b=document.createElement('button'); b.className='kb'; b.textContent=r[0].toFixed(2); b.onclick=function(){ TSEL=i; drawChart(); }; w.appendChild(b); }); })();
+  drawChart();
+
+  /* ---------- steps ---------- */
+  var AWAKE=12, DMAX=3;
+  var cues=[
+    "Press Next (or the right arrow) to build the architecture one piece at a time.",
+    "Data collection: the car drives in CarRacing and, at every timestep, we record the image, the action, the reward and the done flag.",
+    "Extra detail: all of it is saved as a rollout dataset, one column per timestep.",
+    "The VAE encoder squeezes each 64×64×3 frame (12,288 numbers) into a latent z of just 32 numbers.",
+    "Once the VAE is trained, each stored image is replaced by its encoding (μ, log σ², and a sampled z). This table is training data for the world model.",
+    "World model input: z (32), the action a (3) and the reward r (1) are joined into 36 numbers at every timestep.",
+    "An LSTM with 256 hidden units reads that input and keeps a memory of the drive.",
+    "The memory is recurrent: h_t comes in, the LSTM folds in this step's z, a, r, and h_t+1 goes out for the next step.",
+    "The LSTM's memory goes into an MDN layer: one dense layer that turns 256 numbers into 481.",
+    "Those 481 numbers: 5 bumps (weight, mean, log variance) for each of the 32 numbers of the next z, plus 1 predicted reward. That completes the training phase.",
+    "Now the car drives live. The saved tables fade out: they were only for training. The controller reads z_t from the live frame and the memory h_t, picks a_t, and only then the LSTM updates to h_t+1.",
+    "The controller's action is sent to the real game.",
+    "The loop closes: the game returns a new frame and reward, the trained VAE encodes it on the spot, and the action also goes back into the world model."
+  ];
+  var dcues=[
+    "Dream: the VAE only gives the first z. After that the game, the VAE and the tables are gone, and the frozen MDN-RNN makes every next z and reward (magenta loop).",
+    "Run the dream: it starts from one z the VAE made from a real frame. Then each step the controller acts, and the MDN-RNN predicts the next z and reward. Press Play.",
+    "Train inside the dream: CMA-ES scores each controller by its dream reward. The catch: a controller can learn to exploit the dream's blind spots.",
+    "Click each temperature. A calm dream is easy to cheat; a noisier dream transfers. At τ = 1.15 the dream-trained agent beats the Gym leader."
+  ];
+  var mode='awake', step=0, dstep=0;
+  var els=Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var dotsWrap=$('dots'); for(var i=0;i<AWAKE;i++) dotsWrap.appendChild(document.createElement('i'));
+  var dots=Array.prototype.slice.call(dotsWrap.children);
+  function render(){
+    els.forEach(function(el){ var m=el.getAttribute('data-mode')||'shared', vis;
+      var ds=el.getAttribute('data-dstep'), dm=el.getAttribute('data-dmax'), st=el.getAttribute('data-step');
+      if(mode==='awake') vis=(m!=='dream') && st!==null && (+st<=step);
+      else vis=(m!=='awake') && (ds===null || +ds<=dstep) && (dm===null || dstep<=+dm) && (st===null || m==='dream' || true);
+      el.classList.toggle('on',vis);
+      if(el.classList.contains('trainData')) el.classList.toggle('faded', mode==='awake' && step>=10); });
+    var dr=(mode==='dream'); document.body.classList.toggle('dreaming',dr);
+    $('mAwake').classList.toggle('active',!dr); $('mDream').classList.toggle('active',dr);
+    if(dr){ $('count').textContent='Dream · step '+(dstep+1)+' of '+(DMAX+1); $('cue').textContent=dcues[dstep];
+      $('back').disabled=(dstep===0); $('next').disabled=(dstep===DMAX); }
+    else { dots.forEach(function(d,i){ d.classList.toggle('done',i<step); });
+      $('count').textContent= step===0?'Ready':'Step '+step+' of '+AWAKE; $('cue').textContent=cues[step];
+      $('back').disabled=(step===0); $('next').disabled=(step===AWAKE); }
+  }
+  function next(){ if(mode==='awake'){ if(step<AWAKE){ step++; render(); } } else if(dstep<DMAX){ if(dstep===1) dReset(); dstep++; render(); } }
+  function back(){ if(mode==='awake'){ if(step>0){ step--; render(); } } else if(dstep>0){ if(dstep===1) dReset(); dstep--; render(); } }
+  function setMode(m){ mode=m; if(m!=='dream' && typeof dReset==='function') dReset(); render(); }
+  $('mAwake').onclick=function(){ setMode('awake'); }; $('mDream').onclick=function(){ setMode('dream'); };
   $('next').onclick=next; $('back').onclick=back;
   $('reset').onclick=function(){ if(mode==='dream') dstep=0; else step=0; render(); };
-  $('all').onclick=function(){ if(mode==='dream') dstep=DREAM_MAX; else step=AWAKE_TOTAL; render(); };
+  $('all').onclick=function(){ if(mode==='dream') dstep=DMAX; else step=AWAKE; render(); };
   $('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
-  document.addEventListener('keydown', function(e){
-    if(e.key==='1'){ setMode('awake'); }
-    else if(e.key==='2'){ setMode('dream'); }
+  document.addEventListener('keydown',function(e){
+    if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
+    if(e.key==='1') setMode('awake'); else if(e.key==='2') setMode('dream');
     else if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
     else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
     else if(e.key==='Home'){ if(mode==='dream') dstep=0; else step=0; render(); }
-    else if(e.key==='End'){ if(mode==='dream') dstep=DREAM_MAX; else step=AWAKE_TOTAL; render(); }
+    else if(e.key==='End'){ if(mode==='dream') dstep=DMAX; else step=AWAKE; render(); }
   });
+  if(location.hash==='#dream'){ mode='dream'; }
   render();
-</script>
-
-<script>
-(function(){
-  var NS="http://www.w3.org/2000/svg";
-  var plot=document.getElementById('mixPlot'); if(!plot) return;
-  var W=560,H=220, x0=34,x1=W-14,y0=H-26,y1=14, XMIN=-3.6,XMAX=3.6;
-  var comps=[
-    {mu:-1.7,lv:-0.3,w:0.16},{mu:-0.6,lv:-1.1,w:0.30},{mu:0.35,lv:-0.8,w:0.10},
-    {mu:1.05,lv:-1.0,w:0.27},{mu:2.0,lv:-0.2,w:0.17}
-  ];
-  var pal=["#2f6df0","#12988a","#e0a020","#c026a3","#7c3aed"];
-  function sx(v){ return x0+(v-XMIN)/(XMAX-XMIN)*(x1-x0); }
-  function sy(d,ym){ return y0-Math.min(d,ym)/ym*(y0-y1); }
-  function pdf(x,mu,s){ return Math.exp(-0.5*Math.pow((x-mu)/s,2))/(s*Math.sqrt(2*Math.PI)); }
-  function params(tau){
-    var lg=comps.map(function(c){return Math.log(c.w)/tau;});
-    var mx=Math.max.apply(null,lg), ex=lg.map(function(v){return Math.exp(v-mx);});
-    var s=ex.reduce(function(a,b){return a+b;},0);
-    return comps.map(function(c,i){return {mu:c.mu,sig:Math.sqrt(Math.exp(c.lv))*Math.sqrt(tau),w:ex[i]/s};});
-  }
-  function cmax(ps){var m=0;for(var x=XMIN;x<=XMAX;x+=0.02){var s=0;ps.forEach(function(p){s+=p.w*pdf(x,p.mu,p.sig);});if(s>m)m=s;}return m;}
-  var YMAX=cmax(params(0.35))*1.03;
-  function d(fn){var s="M";for(var i=0;i<=140;i++){var x=XMIN+(XMAX-XMIN)*i/140;s+=(i?"L":"")+sx(x).toFixed(1)+","+sy(fn(x),YMAX).toFixed(1)+" ";}return s;}
-  function samp(ps){var r=Math.random(),c=0,k=0;for(var i=0;i<ps.length;i++){c+=ps[i].w;if(r<=c){k=i;break;}k=i;}var u1=Math.random(),u2=Math.random();var z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);return ps[k].mu+z*ps[k].sig;}
-  function E(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
-  function draw(tau,res){
-    var ps=params(tau); while(plot.firstChild)plot.removeChild(plot.firstChild);
-    plot.appendChild(E('line',{x1:x0,y1:y0,x2:x1,y2:y0,stroke:'#c9b6c6','stroke-width':1}));
-    var xl=E('text',{x:(x0+x1)/2,y:H-6,'text-anchor':'middle','font-size':10,fill:'#8a6a82'});xl.textContent='value of this latent dimension';plot.appendChild(xl);
-    ps.forEach(function(p,i){plot.appendChild(E('path',{d:d(function(x){return p.w*pdf(x,p.mu,p.sig);}),fill:'none',stroke:pal[i],'stroke-width':1.2,'stroke-dasharray':'4 3',opacity:0.8}));});
-    plot.appendChild(E('path',{d:d(function(x){var s=0;ps.forEach(function(p){s+=p.w*pdf(x,p.mu,p.sig);});return s;}),fill:'none',stroke:'#7a1f66','stroke-width':2.4}));
-    if(res||draw.zt===undefined)draw.zt=samp(ps);
-    var zx=sx(Math.max(XMIN,Math.min(XMAX,draw.zt)));
-    plot.appendChild(E('line',{x1:zx,y1:y0,x2:zx,y2:y1+4,stroke:'#e0a020','stroke-width':1.6,'stroke-dasharray':'3 3'}));
-    plot.appendChild(E('circle',{cx:zx,cy:y0,r:4,fill:'#e0a020'}));
-    var zt=E('text',{x:zx,y:y1,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#b8850f'});zt.textContent='sampled z';plot.appendChild(zt);
-  }
-  var sl=document.getElementById('tempSlider'), tv=document.getElementById('tval');
-  if(sl){sl.addEventListener('input',function(){var t=parseFloat(sl.value);tv.textContent=t.toFixed(2);draw(t,true);});}
-  draw(1,true);
-  var p1=document.getElementById('mix1Plot');
-  if(p1){
-    var ps1=params(1), mean=0, sec=0;
-    ps1.forEach(function(p){ mean+=p.w*p.mu; });
-    ps1.forEach(function(p){ sec+=p.w*(p.sig*p.sig+p.mu*p.mu); });
-    var sig1=Math.sqrt(Math.max(0.05, sec-mean*mean));
-    p1.appendChild(E('line',{x1:x0,y1:y0,x2:x1,y2:y0,stroke:'#c9b6c6','stroke-width':1}));
-    var xl1=E('text',{x:(x0+x1)/2,y:H-6,'text-anchor':'middle','font-size':10,fill:'#8a6a82'}); xl1.textContent='value of this latent dimension'; p1.appendChild(xl1);
-    p1.appendChild(E('path',{d:d(function(x){var s=0;ps1.forEach(function(p){s+=p.w*pdf(x,p.mu,p.sig);});return s;}),fill:'none',stroke:'#b9a2b4','stroke-width':1.4,'stroke-dasharray':'5 4',opacity:0.9}));
-    p1.appendChild(E('path',{d:d(function(x){return pdf(x,mean,sig1);}),fill:'none',stroke:'#d9534f','stroke-width':2.6}));
-    var mxp=sx(mean);
-    p1.appendChild(E('line',{x1:mxp,y1:y0,x2:mxp,y2:y1+4,stroke:'#d9534f','stroke-width':1.4,'stroke-dasharray':'3 3'}));
-    var tt=E('text',{x:mxp,y:y1,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#b23b37'}); tt.textContent='one bump on the average'; p1.appendChild(tt);
-  }
 })();
 </script>
 </body>
