@@ -3,423 +3,466 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>World Models: Step-by-Step Reveal</title>
+<title>World Models: Start Here</title>
 <style>
-  :root{
-    --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
-    --navy:#002147; --gold:#FFCC00;
-    --scale:1.15; /* overall size of the diagram: raise or lower to taste */
-    --cs-bg:#eef3fc; --cs-bd:#c7d6f2;
-    --act-bg:#ecf7ef; --act-bd:#c3e6cf;
-    --wm-bg:#f4eefb; --wm-bd:#dcc9f2;
-    --pn-bg:#eaf1fc; --pn-bd:#c7d9f2;
-    --po-bg:#fdf6e6; --po-bd:#f0ddb0;
-    --teal:#12988a; --blue:#2f6df0; --purple:#7c4dcc;
-    --key-bg:#fef8ea; --key-bd:#f0dca0; --key-ink:#c98700;
+  :root, body[data-theme="light"]{
+    --bg:#fbfbfd; --ink:#1f2937; --muted:#5b6472; --head:#1f2937; --bar:rgba(255,255,255,.94); --barline:#e5e7eb;
+    --btn:#ffffff; --btnline:#d1d5db; --btnhover:#f3f4f6; --primary:#002147; --primaryink:#ffffff; --cue:#002147;
+    --wire:#444444; --card:#ffffff; --cardline:#cfd8e6; --grass:#5fae63; --road:#b9bcbf; --table:#c8a27a;
+    --g:#1a8a3a; --gfill:#eaf7ee; --b:#2f6df0; --bfill:#e8f0fe; --p:#7c3aed; --pfill:#f4eefb;
+    --r:#d92d20; --rfill:#fff1f0; --m:#c026a3; --mfill:#fdf3fa; --gold:#c98a00;
+  }
+  body[data-theme="dark"]{
+    --bg:#0f1b2d; --ink:#e5ecf6; --muted:#a9b8cc; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
+    --btn:#17263d; --btnline:#34496a; --btnhover:#203350; --primary:#FFC400; --primaryink:#0f1b2d; --cue:#FFD54A;
+    --wire:#9fb0c8; --card:#17263d; --cardline:#34496a; --grass:#3f8f4f; --road:#7d8794; --table:#8a6a4a;
+    --g:#4ade80; --gfill:#12391f; --b:#60a5fa; --bfill:#142544; --p:#a78bfa; --pfill:#2a1a4d;
+    --r:#f87171; --rfill:#3b1414; --m:#f472b6; --mfill:#3a1534; --gold:#FFD54A;
+  }
+  body[data-theme="contrast"]{
+    --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
+    --btn:#ffffff; --btnline:#000000; --btnhover:#eeeeee; --primary:#000000; --primaryink:#ffffff; --cue:#000000;
+    --wire:#000000; --card:#ffffff; --cardline:#000000; --grass:#2e7d32; --road:#9e9e9e; --table:#8d6e63;
+    --g:#006400; --gfill:#ffffff; --b:#0033cc; --bfill:#ffffff; --p:#5b00b3; --pfill:#ffffff;
+    --r:#b30000; --rfill:#ffffff; --m:#99006b; --mfill:#ffffff; --gold:#a05a00;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    color:var(--ink); background:#fbfbfd;
-    display:flex; flex-direction:column; min-height:100%;
-  }
-
-  /* ---------- Header ---------- */
-  header{padding:26px 34px 6px; zoom:var(--scale)}
-  header h1{margin:0; font-size:34px; font-weight:800; letter-spacing:-.5px}
-  header p{margin:6px 0 0; font-size:17px; color:var(--muted)}
-
-  /* ---------- Stage ---------- */
-  .stage{
-    flex:1; padding:14px 34px 26px; overflow-x:auto; zoom:var(--scale);
-    max-width:1320px; width:100%; margin:0 auto;
-  }
-
-  /* Reveal mechanics: elements hold their space; only visibility changes */
-  .reveal{opacity:0; transform:translateY(10px);
-    transition:opacity .5s ease, transform .5s ease}
-  .reveal.on{opacity:1; transform:none}
-  @media (prefers-reduced-motion:reduce){
-    .reveal{transition:none; transform:none}
-  }
-
-  /* ---------- Pipeline ---------- */
-  .pipe{display:flex; align-items:stretch; gap:10px; min-width:1120px}
-  .node{
-    border:2px solid; border-radius:12px; background:#fff;
-    padding:14px 16px; display:flex; flex-direction:column; justify-content:center;
-  }
-  .node .lab{font-weight:700; font-size:16px}
-  .node .sub{font-size:12.5px; color:#4b5563; margin-top:3px; line-height:1.35}
-  .node .var{font-size:14px; color:#374151; margin-top:2px}
-  .cs{background:var(--cs-bg); border-color:var(--cs-bd); flex:1.1}
-  .act{background:var(--act-bg); border-color:var(--act-bd); flex:1.1}
-  .wm{background:var(--wm-bg); border-color:var(--wm-bd); flex:1.9;
-      display:flex; flex-direction:row; align-items:center; gap:12px}
-  .wm .txt .lab{font-size:16px}
-  .pn{background:var(--pn-bg); border-color:var(--pn-bd); flex:1.15}
-  .po{background:var(--po-bg); border-color:var(--po-bd); flex:1.15}
-  .op{display:flex; align-items:center; justify-content:center;
-      font-size:26px; color:#374151; min-width:20px; font-weight:600}
-  .globe{flex:0 0 auto}
-
-  /* ---------- Branches + input cards ---------- */
-  .branch{display:flex; gap:12px; min-width:1120px; margin-top:10px; position:relative}
-  .branch .bcol{flex:1; max-width:220px; position:relative;
-    display:flex; flex-direction:column; align-items:center}
-  /* horizontal manifold: each column links to the next one's center */
-  .branch .bcol:not(:last-child)::before{content:""; position:absolute;
-    top:0; left:50%; width:calc(100% + 12px); border-top:1.5px dashed #9aa2af}
-  /* trunk dropping from the current state box */
-  .branch .bcol:first-child::after{content:""; position:absolute;
-    left:50%; top:-11px; height:11px; border-left:1.5px dashed #9aa2af}
-  .branch .bstem{width:0; height:22px; border-left:1.5px dashed #9aa2af}
-  .branch .barr{width:0; height:0; margin-top:-1px;
-    border-left:5px solid transparent; border-right:5px solid transparent;
-    border-top:7px solid #9aa2af}
-  .cards{display:flex; gap:12px; min-width:1120px; margin-top:2px}
-  .card{
-    flex:1; border:1.5px solid var(--line); border-radius:12px; background:#fff;
-    padding:12px 12px 14px; text-align:center; max-width:220px;
-  }
-  .card .ttl{font-weight:700; font-size:14.5px; margin-bottom:8px}
-  .card .art{height:92px; display:flex; align-items:center; justify-content:center}
-
-  /* numeric grid */
-  .numgrid{border-collapse:collapse; font-size:13px}
-  .numgrid td{border:1px solid #d1d5db; padding:3px 8px; color:#374151}
-
-  /* ---------- Use-case panels ---------- */
-  .panels{display:flex; gap:16px; min-width:1120px; margin-top:22px}
-  .panel{
-    flex:1; border:1.5px solid var(--line); border-radius:14px; background:#fff;
-    padding:16px 18px; display:flex; gap:14px; align-items:flex-start;
-  }
-  .panel .art{flex:0 0 132px}
-  .panel h3{margin:2px 0 8px; font-size:17px; line-height:1.25}
-  .panel p{margin:0; font-size:14.5px; color:#4b5563; line-height:1.45}
-  .p1 h3{color:var(--teal)} .p2 h3{color:var(--blue)} .p3 h3{color:var(--purple)}
-
-  /* ---------- Key idea ---------- */
-  .key{
-    min-width:1120px; margin-top:22px; border:1.5px solid var(--key-bd);
-    background:var(--key-bg); border-radius:12px; padding:18px 24px;
-    font-size:18px; font-weight:700; text-align:center; color:#3f3f46;
-  }
-  .key b{color:var(--key-ink)}
-
-  /* ---------- Control bar ---------- */
-  .bar{
-    position:sticky; bottom:0; z-index:5;
-    display:flex; align-items:center; gap:14px;
-    padding:12px 22px; background:rgba(255,255,255,.92);
-    backdrop-filter:blur(6px); border-top:1px solid var(--line);
-  }
-  .bar button{
-    font:inherit; border-radius:9px; padding:9px 16px; cursor:pointer;
-    border:1px solid #d1d5db; background:#fff; color:var(--ink);
-    transition:background .15s, border-color .15s;
-  }
-  .bar button:hover{background:#f3f4f6}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; transition:background .3s}
+  header{padding:14px 30px 0; display:flex; align-items:flex-start; gap:20px}
+  header h1{margin:0; font-size:27px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
+  header p{margin:4px 0 0; font-size:17px; color:var(--muted)}
+  .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
+  .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:2px 14px 4px}
+  svg#diagram{width:100%; height:100%; max-width:1500px}
+  .wire{stroke:var(--wire); stroke-width:2.5; fill:none}
+  .mwire{stroke:var(--m); stroke-width:3; fill:none}
+  .card{fill:var(--card); stroke:var(--cardline)}
+  .gbox{fill:var(--gfill); stroke:var(--g)} .bbox{fill:var(--bfill); stroke:var(--b)} .pbox{fill:var(--pfill); stroke:var(--p)}
+  .rbox{fill:var(--rfill); stroke:var(--r)} .mbox{fill:var(--mfill); stroke:var(--m)}
+  .g-t{fill:var(--g)} .b-t{fill:var(--b)} .p-t{fill:var(--p)} .r-t{fill:var(--r)} .m-t{fill:var(--m)} .gold-t{fill:var(--gold)}
+  .lbl{fill:var(--ink)} .mut{fill:var(--muted)}
+  .rv{opacity:0; transition:opacity .45s ease; pointer-events:none}
+  .rv.on{opacity:1; pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){.rv{transition:none}}
+  .ctrl{display:flex; align-items:center; gap:12px; font-size:16px; font-weight:700}
+  .ctrl .draw{font:inherit; font-size:15px; font-weight:800; padding:7px 16px; border-radius:9px; border:2px solid var(--gold); background:var(--gold); color:#1f2937; cursor:pointer}
+  .bar{display:flex; align-items:center; gap:12px; padding:10px 20px; background:var(--bar); border-top:1px solid var(--barline)}
+  .bar button{font:inherit; font-size:15px; border-radius:9px; padding:8px 14px; cursor:pointer; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .bar button:hover{background:var(--btnhover)}
   .bar button:disabled{opacity:.4; cursor:default}
-  .bar button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
-  .bar button.primary:hover{background:#00305f}
-  .bar button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
-  .prog{flex:1; text-align:center}
-  .prog .count{font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.3px}
-  .prog .cue{font-size:15px; margin-top:2px; min-height:20px}
-  .dots{display:flex; gap:6px; justify-content:center; margin-top:7px}
-  .dots i{width:8px; height:8px; border-radius:50%; background:#d1d5db; transition:background .2s}
-  .dots i.done{background:var(--navy)}
-  .spacer{flex:0 0 auto}
-  .ghost{border:none; background:transparent; color:var(--muted); padding:8px 10px}
-  .ghost:hover{background:#f3f4f6}
+  .bar button.primary{background:var(--primary); border-color:var(--primary); color:var(--primaryink); font-weight:700}
+  .prog{flex:1; text-align:center; min-width:0}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .prog .cue{font-size:17px; font-weight:600; color:var(--cue); margin-top:3px; min-height:24px}
+  .dots{display:flex; gap:5px; justify-content:center; margin-top:6px}
+  .dots i{width:8px; height:8px; border-radius:50%; background:var(--btnline)}
+  .dots i.done{background:var(--primary)}
+  .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
 </style>
 </head>
-<body>
-
+<body data-theme="light">
 <header>
-  <h1>World Models: Learn Before You Act</h1>
-  <p>A world model learns how an environment changes over time (Dr. Elbasheer)</p>
+  <div>
+    <h1>World Models: learn the world, then imagine before you act</h1>
+    <p>A world model predicts what happens next, so an agent can think ahead before it moves.</p>
+  </div>
+  <label class="theme">Theme
+    <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select>
+  </label>
 </header>
+<div class="stage">
+<svg id="diagram" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="aw" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--wire)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="am" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--m)" d="M0,0 L7,3 L0,6 z"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path style="fill:var(--g)" d="M0,0 L7,3 L0,6 z"/></marker>
+  </defs>
 
-<div class="stage" id="stage">
+  <!-- step 1: you already have a world model -->
+  <g class="rv" data-on="1">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">You already have a world model</text>
+    <foreignObject x="760" y="66" width="220" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="b1">▶ Play again</button></div></foreignObject>
+    <g id="s1"></g>
+  </g>
 
-  <!-- PIPELINE -->
-  <div class="pipe">
-    <div class="node cs reveal" data-step="1">
-      <div class="lab">Current state</div>
-      <div class="var">(s<sub>t</sub>)</div>
-    </div>
+  <!-- step 2: the definition -->
+  <g class="rv" data-on="2">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">A world model predicts what happens next</text>
+    <g id="s2"></g>
+  </g>
 
-    <div class="op reveal" data-step="2">+</div>
-    <div class="node act reveal" data-step="2">
-      <div class="lab">Action</div>
-      <div class="var">(a<sub>t</sub>)</div>
-    </div>
+  <!-- step 3: RL vs world model -->
+  <g class="rv" data-on="3">
+    <text class="lbl" x="500" y="40" text-anchor="middle" font-size="26" font-weight="900">Reinforcement learning vs. a world model</text>
+    <g id="s3rl"></g>
+  </g>
 
-    <div class="op reveal" data-step="3">&#8594;</div>
-    <div class="node wm reveal" data-step="3">
-      <span class="globe" aria-hidden="true">
-        <svg width="46" height="46" viewBox="0 0 46 46">
-          <circle cx="23" cy="23" r="20" fill="none" stroke="#6d28d9" stroke-width="2"/>
-          <ellipse cx="23" cy="23" rx="9" ry="20" fill="none" stroke="#6d28d9" stroke-width="1.6"/>
-          <ellipse cx="23" cy="23" rx="18" ry="9" fill="none" stroke="#6d28d9" stroke-width="1.6"/>
-          <line x1="3" y1="23" x2="43" y2="23" stroke="#6d28d9" stroke-width="1.6"/>
-          <line x1="23" y1="3" x2="23" y2="43" stroke="#6d28d9" stroke-width="1.6"/>
-        </svg>
-      </span>
-      <span class="txt">
-        <div class="lab">World Model</div>
-        <div class="sub">Learns dynamics<br>of the environment</div>
-      </span>
-    </div>
+  <!-- step 4: learned from data -->
+  <g class="rv" data-on="4">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">It learns the rules from experience</text>
+    <g id="s3"></g>
+  </g>
 
-    <div class="op reveal" data-step="4">&#8594;</div>
-    <div class="node pn reveal" data-step="4">
-      <div class="lab">Predicted next state</div>
-      <div class="var">(&#349;<sub>t+1</sub>)</div>
-    </div>
+  <!-- step 4: imagine ahead -->
+  <g class="rv" data-on="5">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">Feed its guess back in, and it can imagine ahead</text>
+    <foreignObject x="380" y="66" width="240" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:center"><button class="draw" id="b4">▶ Imagine 5 steps</button></div></foreignObject>
+    <g id="s4"></g>
+  </g>
 
-    <div class="op reveal" data-step="5">&#8594;</div>
-    <div class="node po reveal" data-step="5">
-      <div class="lab">Predicted outcome / reward</div>
-      <div class="var">(r&#770;<sub>t+1</sub>)</div>
-    </div>
-  </div>
+  <!-- step 5: plan before acting -->
+  <g class="rv" data-on="6">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">Why it matters: try ideas in imagination first</text>
+    <foreignObject x="60" y="70" width="300" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="ctrl"><button class="draw" id="b5">▶ Plan, then act</button></div></foreignObject>
+    <g id="s5"></g>
+  </g>
 
-  <!-- BRANCHES -->
-  <div class="branch reveal" data-step="1" aria-hidden="true">
-    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
-    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
-    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
-    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
-    <div class="bcol"><span class="bstem"></span><span class="barr"></span></div>
-  </div>
+  <!-- step 6: real vs imagined practice -->
+  <g class="rv" data-on="7">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">Two ways to learn to drive</text>
+    <foreignObject x="380" y="62" width="240" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:center"><button class="draw" id="b6">▶ Practice 50 laps</button></div></foreignObject>
+    <g id="s6"></g>
+  </g>
 
-  <!-- INPUT CARDS -->
-  <div class="cards">
-    <div class="card reveal" data-step="1">
-      <div class="ttl">Images</div>
-      <div class="art">
-        <svg width="120" height="82" viewBox="0 0 120 82">
-          <rect x="1" y="1" width="118" height="80" rx="6" fill="#cfe8f7"/>
-          <circle cx="30" cy="24" r="9" fill="#ffd85e"/>
-          <path d="M2 78 L44 40 L70 66 L90 48 L118 78 Z" fill="#5fae63"/>
-          <path d="M56 78 L84 44 L112 78 Z" fill="#3f8f57"/>
-          <rect x="18" y="60" width="4" height="18" fill="#7a5230"/>
-          <circle cx="20" cy="58" r="9" fill="#4f9d5b"/>
-        </svg>
-      </div>
-    </div>
-
-    <div class="card reveal" data-step="1">
-      <div class="ttl">Numeric data</div>
-      <div class="art">
-        <table class="numgrid"><tbody>
-          <tr><td>1.2</td><td>-0.7</td><td>3.1</td></tr>
-          <tr><td>0.5</td><td>2.3</td><td>-1.0</td></tr>
-          <tr><td>1.8</td><td>0.3</td><td>2.0</td></tr>
-        </tbody></table>
-      </div>
-    </div>
-
-    <div class="card reveal" data-step="1">
-      <div class="ttl">Audio</div>
-      <div class="art">
-        <svg width="120" height="70" viewBox="0 0 120 70">
-          <g fill="#2f6df0">
-            <rect x="6"  y="30" width="4" height="10" rx="2"/>
-            <rect x="14" y="20" width="4" height="30" rx="2"/>
-            <rect x="22" y="10" width="4" height="50" rx="2"/>
-            <rect x="30" y="24" width="4" height="22" rx="2"/>
-            <rect x="38" y="4"  width="4" height="62" rx="2"/>
-            <rect x="46" y="18" width="4" height="34" rx="2"/>
-            <rect x="54" y="28" width="4" height="14" rx="2"/>
-            <rect x="62" y="8"  width="4" height="54" rx="2"/>
-            <rect x="70" y="20" width="4" height="30" rx="2"/>
-            <rect x="78" y="2"  width="4" height="66" rx="2"/>
-            <rect x="86" y="22" width="4" height="26" rx="2"/>
-            <rect x="94" y="14" width="4" height="42" rx="2"/>
-            <rect x="102" y="26" width="4" height="18" rx="2"/>
-            <rect x="110" y="18" width="4" height="34" rx="2"/>
-          </g>
-        </svg>
-      </div>
-    </div>
-
-    <div class="card reveal" data-step="1">
-      <div class="ttl">Text</div>
-      <div class="art">
-        <svg width="110" height="76" viewBox="0 0 110 76">
-          <path d="M8 8 h94 a6 6 0 0 1 6 6 v34 a6 6 0 0 1 -6 6 H34 l-14 14 v-14 H8 a6 6 0 0 1 -6 -6 V14 a6 6 0 0 1 6 -6 z"
-                fill="#f3f4f6" stroke="#cbd0d8" stroke-width="1.5"/>
-          <g stroke="#9aa2af" stroke-width="3" stroke-linecap="round">
-            <line x1="16" y1="20" x2="94" y2="20"/>
-            <line x1="16" y1="30" x2="94" y2="30"/>
-            <line x1="16" y1="40" x2="70" y2="40"/>
-          </g>
-        </svg>
-      </div>
-    </div>
-
-    <div class="card reveal" data-step="1">
-      <div class="ttl">Sensors</div>
-      <div class="art">
-        <svg width="110" height="80" viewBox="0 0 110 80">
-          <g stroke="#2f6df0" stroke-width="2.4" fill="none" stroke-linecap="round">
-            <path d="M22 26 q-8 14 0 28"/><path d="M14 20 q-14 20 0 40"/>
-            <path d="M88 26 q8 14 0 28"/><path d="M96 20 q14 20 0 40"/>
-          </g>
-          <rect x="40" y="10" width="30" height="8" rx="3" fill="#8b93a1"/>
-          <rect x="52" y="4" width="6" height="8" fill="#8b93a1"/>
-          <rect x="34" y="18" width="42" height="34" rx="9" fill="#3b4252"/>
-          <circle cx="46" cy="35" r="5" fill="#5fd0ff"/>
-          <circle cx="64" cy="35" r="5" fill="#5fd0ff"/>
-          <rect x="40" y="54" width="30" height="18" rx="4" fill="#8b93a1"/>
-        </svg>
-      </div>
-    </div>
-  </div>
-
-  <!-- USE-CASE PANELS -->
-  <div class="panels">
-    <div class="panel p1 reveal" data-step="6">
-      <div class="art">
-        <svg width="132" height="104" viewBox="0 0 132 104">
-          <rect x="8" y="92" width="116" height="8" rx="3" fill="#c7ccd4"/>
-          <rect x="22" y="60" width="16" height="34" rx="4" fill="#aeb4be"/>
-          <rect x="20" y="30" width="52" height="12" rx="6" fill="#8b93a1" transform="rotate(20 46 36)"/>
-          <rect x="52" y="18" width="46" height="12" rx="6" fill="#8b93a1" transform="rotate(-18 75 24)"/>
-          <circle cx="30" cy="60" r="6" fill="#2f6df0"/>
-          <circle cx="55" cy="34" r="6" fill="#2f6df0"/>
-          <circle cx="92" cy="30" r="6" fill="#2f6df0"/>
-          <path d="M92 34 l-8 12 M92 34 l8 12" stroke="#8b93a1" stroke-width="5" stroke-linecap="round"/>
-          <rect x="70" y="80" width="16" height="14" fill="#5fae63"/>
-          <rect x="88" y="78" width="16" height="16" fill="#f0a63c"/>
-          <rect x="80" y="62" width="16" height="16" fill="#4f86e0"/>
-        </svg>
-      </div>
-      <div>
-        <h3>1. Robot plans safely</h3>
-        <p>Plan in the model before acting in the real world.</p>
-      </div>
-    </div>
-
-    <div class="panel p2 reveal" data-step="7">
-      <div class="art">
-        <svg width="132" height="104" viewBox="0 0 132 104">
-          <path d="M6 60 Q26 20 46 50 T86 44 T126 40 L126 78 Q86 82 46 80 T6 84 Z"
-                fill="#cfe0fb"/>
-          <path d="M6 62 Q26 26 46 54 T86 48 T126 44" fill="none" stroke="#2f6df0" stroke-width="3"/>
-          <path d="M86 48 T126 44" fill="none" stroke="#2f6df0" stroke-width="3" stroke-dasharray="6 5"/>
-          <line x1="86" y1="8" x2="86" y2="96" stroke="#b6bcc6" stroke-width="1.6" stroke-dasharray="4 4"/>
-        </svg>
-      </div>
-      <div>
-        <h3>2. Research can simulate interventions</h3>
-        <p>Test what-if scenarios without costly real-world trials.</p>
-      </div>
-    </div>
-
-    <div class="panel p3 reveal" data-step="8">
-      <div class="art">
-        <svg width="132" height="104" viewBox="0 0 132 104">
-          <g fill="#eef1f7" stroke="#cbd0d8" stroke-width="1.5">
-            <ellipse cx="86" cy="30" rx="40" ry="24"/>
-            <circle cx="52" cy="58" r="7"/><circle cx="60" cy="70" r="4"/>
-          </g>
-          <g stroke="#c3c8d1" stroke-width="1"><rect x="62" y="16" width="48" height="28" fill="none"/>
-            <line x1="78" y1="16" x2="78" y2="44"/><line x1="94" y1="16" x2="94" y2="44"/>
-            <line x1="62" y1="25" x2="110" y2="25"/><line x1="62" y1="35" x2="110" y2="35"/></g>
-          <path d="M68 40 L84 30 L100 20" fill="none" stroke="#2f6df0" stroke-width="2.4" stroke-dasharray="4 3"/>
-          <path d="M104 16 l10 4 l-10 4 z" fill="#3f8f57"/>
-          <rect x="30" y="60" width="40" height="36" rx="10" fill="#3b4252"/>
-          <circle cx="42" cy="78" r="5" fill="#5fd0ff"/><circle cx="58" cy="78" r="5" fill="#5fd0ff"/>
-          <rect x="46" y="52" width="8" height="10" rx="3" fill="#8b93a1"/>
-        </svg>
-      </div>
-      <div>
-        <h3>3. Agent can test actions in a learned world</h3>
-        <p>Try actions in a learned world before deployment.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- KEY IDEA -->
-  <div class="key reveal" data-step="9">
-    Build an internal simulator of the world, then use it for planning, control, or decision support
-  </div>
-
+  <!-- step 7: today's map -->
+  <g class="rv" data-on="8">
+    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">Today: the World Models paper, on a racetrack</text>
+    <g id="s7"></g>
+  </g>
+</svg>
 </div>
-
-<!-- CONTROL BAR -->
 <div class="bar">
   <button id="back">&#8592; Back</button>
-  <div class="prog">
-    <div class="count" id="count">Step 0 of 10</div>
-    <div class="cue" id="cue">Press Next (or &#8594;) to begin</div>
-    <div class="dots" id="dots"></div>
-  </div>
+  <div class="prog"><div class="count" id="count">Ready</div><div class="cue" id="cue"></div><div class="dots" id="dots"></div></div>
   <button id="next" class="primary">Next &#8594;</button>
-  <div class="spacer"></div>
-  <button class="ghost" id="reset" title="Home">Reset</button>
-  <button class="ghost" id="all" title="End">Reveal all</button>
-  <button class="ghost" id="fs" title="Full screen">Full screen</button>
+  <button class="ghost" id="reset">Reset</button>
+  <button class="ghost" id="all">Reveal all</button>
+  <button class="ghost" id="fs">Full screen</button>
 </div>
-
 <script>
-  var TOTAL = 9;
-  var cues = [
-    "Press Next (or \u2192) to begin",
-    "Start with the current state (s\u209C), which can be any kind of data: images, numbers, audio, text, or sensors.",
-    "The agent chooses an action to take (a\u209C).",
-    "The world model learns the dynamics: how state + action evolve.",
-    "It predicts the next state the world will be in (\u015D\u209C\u208A\u2081).",
-    "It also predicts the outcome or reward (r\u0302\u209C\u208A\u2081).",
-    "Use 1: a robot rehearses a plan in the model before acting for real.",
-    "Use 2: researchers test what-if interventions without real trials.",
-    "Use 3: an agent tries actions in the learned world before deployment.",
-    "The big picture: an internal simulator you can plan and decide with."
-  ];
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function $(id){ return document.getElementById(id); }
+  function E(tag,a,p,t){ var e=document.createElementNS(NS,tag); for(var k in a) e.setAttribute(k,a[k]); if(t!==undefined) e.textContent=t; if(p) p.appendChild(e); return e; }
+  function T(p,x,y,str,a){ var t=E('text',Object.assign({x:x,y:y},a||{}),p);
+    String(str).split(/(_[A-Za-z0-9+]+)/).forEach(function(s){ if(!s) return; if(s[0]==='_') E('tspan',{'baseline-shift':'sub','font-size':'70%'},t,s.slice(1)); else t.appendChild(document.createTextNode(s)); }); return t; }
+  var themeSel=$('theme');
+  function setTheme(v){ document.body.setAttribute('data-theme',v); themeSel.value=v; try{ localStorage.setItem('wm-theme',v); }catch(e){} }
+  try{ var sv=localStorage.getItem('wm-theme'); if(sv) setTheme(sv); }catch(e){}
+  themeSel.onchange=function(){ setTheme(themeSel.value); };
+  var timers=[]; function later(f,ms){ timers.push(setTimeout(f,ms)); } function every(f,ms){ var id=setInterval(f,ms); timers.push(id); return id; }
+  function stopAll(){ timers.forEach(function(t){ clearTimeout(t); clearInterval(t); }); timers=[]; if(raf){ cancelAnimationFrame(raf); raf=null; } }
+  var raf=null;
+  function anim(dur,fn,done){ var t0=null; function f(ts){ if(!t0) t0=ts; var u=Math.min(1,(ts-t0)/dur); fn(u); if(u<1) raf=requestAnimationFrame(f); else { raf=null; if(done) done(); } } raf=requestAnimationFrame(f); }
+  function ease(u){ return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2; }
 
-  var step = 0;
-  var els = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
-  var dotsWrap = document.getElementById('dots');
-  for (var i=0;i<TOTAL;i++){ var d=document.createElement('i'); dotsWrap.appendChild(d); }
-  var dots = Array.prototype.slice.call(dotsWrap.children);
+  /* ---------- small drawings ---------- */
+  function roadFrame(g,x,y,w,h,shift,cls,dash){ // top-down road with car
+    var c=E('g',{},g);
+    E('rect',{x:x,y:y,width:w,height:h,rx:8,style:'fill:var(--grass)'},c);
+    var cx=x+w/2+shift*w*0.18, d='M'+(x+w*0.5-w*0.12)+','+(y+h)+' C'+(x+w*0.45)+','+(y+h*0.5)+' '+(cx-w*0.1)+','+(y+h*0.45)+' '+(cx-w*0.12)+','+y+
+      ' L'+(cx+w*0.12)+','+y+' C'+(cx+w*0.1)+','+(y+h*0.45)+' '+(x+w*0.55)+','+(y+h*0.5)+' '+(x+w*0.5+w*0.12)+','+(y+h)+' Z';
+    E('path',{d:d,style:'fill:var(--road)'},c);
+    E('rect',{x:x+w/2-6+shift*w*0.04,y:y+h*0.62,width:12,height:18,rx:3,fill:'#c0392b',stroke:'#fff','stroke-width':1.5},c);
+    E('rect',{x:x,y:y,width:w,height:h,rx:8,fill:'none',style:'stroke:var('+cls+')','stroke-width':3,'stroke-dasharray':dash?'7 5':'none'},c);
+    return c; }
+  function wheel(g,cx,cy,r,rot){ var w=E('g',{transform:'translate('+cx+','+cy+') rotate('+rot+')'},g);
+    E('circle',{cx:0,cy:0,r:r,fill:'none',style:'stroke:var(--ink)','stroke-width':r*0.18},w);
+    E('line',{x1:-r,y1:0,x2:r,y2:0,style:'stroke:var(--ink)','stroke-width':r*0.14},w);
+    E('line',{x1:0,y1:0,x2:0,y2:r,style:'stroke:var(--ink)','stroke-width':r*0.14},w);
+    E('circle',{cx:0,cy:-r,r:r*0.14,style:'fill:var(--r)'},w); return w; }
 
-  function render(){
-    els.forEach(function(el){
-      el.classList.toggle('on', parseInt(el.dataset.step,10) <= step);
+  /* ---------- step 1: the ball ---------- */
+  function s1(){ var g=$('s1'); g.innerHTML='';
+    E('rect',{x:120,y:330,width:420,height:22,rx:4,style:'fill:var(--table)'},g);
+    E('rect',{x:140,y:352,width:18,height:230,style:'fill:var(--table)'},g); E('rect',{x:500,y:352,width:18,height:230,style:'fill:var(--table)'},g);
+    E('line',{x1:60,y1:584,x2:940,y2:584,style:'stroke:var(--muted)','stroke-width':3},g);
+    var ball=E('circle',{cx:170,cy:310,r:20,style:'fill:var(--b)'},g);
+    var ghost=E('path',{d:'',fill:'none',style:'stroke:var(--m)','stroke-width':3,'stroke-dasharray':'8 7',opacity:0},g);
+    var q=T(g,800,150,'',{'text-anchor':'middle','font-size':24,'font-weight':'bold','class':'lbl'});
+    var note=E('g',{opacity:0},g);
+    E('rect',{x:690,y:190,width:280,height:150,rx:16,'class':'mbox','stroke-width':3},note);
+    T(note,708,226,'In your head, before it happens:',{'font-size':16,'font-weight':'bold','class':'m-t'});
+    T(note,708,260,'"It will roll off and land',{'font-size':17,'class':'lbl'});
+    T(note,708,288,'right about there."',{'font-size':17,'class':'lbl'});
+    T(note,708,322,'dashed = imagined',{'font-size':14,'class':'mut'});
+    var fin=E('g',{opacity:0},g);
+    E('rect',{x:120,y:612,width:760,height:58,rx:16,style:'fill:var(--primary)'},fin);
+    T(fin,500,649,'Your brain runs a model of the world. A world model gives an AI the same skill.',{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--primaryink)'});
+    function para(u){ var x=540+u*130, y=310+ (u*u)*254; return [x,y]; }
+    var gd='M540,310'; for(var i=1;i<=30;i++){ var p=para(i/30); gd+=' L'+p[0].toFixed(1)+','+p[1].toFixed(1); }
+    ghost.setAttribute('d',gd);
+    anim(1500,function(u){ ball.setAttribute('cx',170+370*ease(u)); },function(){
+      q.textContent='What happens next?';
+      later(function(){ ghost.setAttribute('opacity',1); note.setAttribute('opacity',1); },700);
+      later(function(){ anim(900,function(u){ var p=para(u); ball.setAttribute('cx',p[0]); ball.setAttribute('cy',p[1]); },function(){
+        q.textContent='Just as you predicted.'; fin.setAttribute('opacity',1); }); },2000);
     });
-    dots.forEach(function(d,idx){ d.classList.toggle('done', idx < step); });
-    document.getElementById('count').textContent = 'Step '+step+' of '+TOTAL;
-    document.getElementById('cue').textContent = cues[step];
-    document.getElementById('back').disabled = (step===0);
-    document.getElementById('next').disabled = (step===TOTAL);
+  }
+  $('b1').onclick=function(){ stopAll(); s1(); };
+
+  /* ---------- step 2: definition ---------- */
+  function s2(){ var g=$('s2'); g.innerHTML='';
+    // state
+    E('rect',{x:40,y:110,width:200,height:250,rx:16,'class':'gbox','stroke-width':3},g);
+    T(g,140,142,'now: state s_t',{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'g-t'});
+    roadFrame(g,70,158,140,130,0,'--g',false);
+    T(g,140,318,'what the world',{'text-anchor':'middle','font-size':15,'class':'lbl'}); T(g,140,338,'looks like now',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    // action
+    E('rect',{x:40,y:390,width:200,height:170,rx:16,'class':'bbox','stroke-width':3},g);
+    T(g,140,422,'action a_t',{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'b-t'});
+    var wh=wheel(g,140,482,34,-35);
+    T(g,140,546,'"steer a bit left"',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    // arrows in
+    E('path',{d:'M242,235 L330,300','class':'wire','marker-end':'url(#aw)'},g);
+    E('path',{d:'M242,475 L330,400','class':'wire','marker-end':'url(#aw)'},g);
+    // model
+    E('rect',{x:336,y:240,width:280,height:220,rx:24,style:'fill:var(--m)'},g);
+    T(g,476,316,'World',{'text-anchor':'middle','font-size':36,'font-weight':'900',style:'fill:var(--bg)'});
+    T(g,476,358,'Model',{'text-anchor':'middle','font-size':36,'font-weight':'900',style:'fill:var(--bg)'});
+    T(g,476,400,'a learned simulator',{'text-anchor':'middle','font-size':16,'font-weight':'bold',style:'fill:var(--bg)'});
+    T(g,476,424,'of the environment',{'text-anchor':'middle','font-size':16,'font-weight':'bold',style:'fill:var(--bg)'});
+    // arrows out
+    E('path',{d:'M618,300 L706,235','class':'mwire','marker-end':'url(#am)'},g);
+    E('path',{d:'M618,400 L706,470','class':'mwire','marker-end':'url(#am)'},g);
+    E('rect',{x:712,y:110,width:250,height:250,rx:16,'class':'mbox','stroke-width':3,'stroke-dasharray':'8 6'},g);
+    T(g,837,142,'predicted next state ŝ_t+1',{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'m-t'});
+    roadFrame(g,767,158,140,130,-0.6,'--m',true);
+    T(g,837,318,'what it thinks the world',{'text-anchor':'middle','font-size':15,'class':'lbl'}); T(g,837,338,'will look like next',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    E('rect',{x:712,y:410,width:250,height:130,rx:16,'class':'mbox','stroke-width':3,'stroke-dasharray':'8 6'},g);
+    T(g,837,442,'predicted reward r̂_t+1',{'text-anchor':'middle','font-size':17,'font-weight':'bold','class':'m-t'});
+    T(g,837,492,'+3.2',{'text-anchor':'middle','font-size':34,'font-weight':'900','class':'m-t'});
+    T(g,837,522,'how good that will be',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    // formula
+    E('rect',{x:160,y:590,width:680,height:70,rx:16,'class':'card','stroke-width':2},g);
+    T(g,500,634,'(s_t , a_t)  →  world model  →  (ŝ_t+1 , r̂_t+1)',{'text-anchor':'middle','font-size':26,'font-weight':'bold','class':'lbl'});
+    // pulses
+    var dots=[[242,235,330,300,'--g'],[242,475,330,400,'--b'],[618,300,706,235,'--m'],[618,400,706,470,'--m']].map(function(d){ return {d:d,el:E('circle',{r:8,style:'fill:var('+d[4]+')'},g)}; });
+    var t=0; every(function(){ t=(t+0.04)%2; dots.forEach(function(o,i){ var u=i<2? t : t-1; if(u<0||u>1){ o.el.setAttribute('opacity',0); return; } o.el.setAttribute('opacity',1);
+      o.el.setAttribute('cx',o.d[0]+(o.d[2]-o.d[0])*u); o.el.setAttribute('cy',o.d[1]+(o.d[3]-o.d[1])*u); }); },40);
+  }
+
+  /* ---------- step 3: RL vs world model ---------- */
+  function s3rl(){ var g=$('s3rl'); g.innerHTML='';
+    function box(x,y,w,h,cls,lines,big){ E('rect',{x:x,y:y,width:w,height:h,rx:14,'class':cls,'stroke-width':3},g);
+      lines.forEach(function(L,i){ T(g,x+w/2,y+h/2+(i-(lines.length-1)/2)*(big?32:24)+7,L[0],{'text-anchor':'middle','font-size':L[1],'font-weight':L[2]?'bold':'normal',style:'fill:var('+(L[3]||'--ink')+')'}); }); }
+    var rows=[{y:66,col:'--b',cls:'bbox',title:'Model-free RL (e.g. DQN): learns what to do',
+               mid:[['Q-network',26,1,'--b'],['Q(s_t , a_t)',22,0,'--b']], outs:[[['expected future reward',17,1,'--g'],['for taking a_t in s_t',15,0]]], ask:'"What should I do?"'},
+              {y:310,col:'--m',cls:'mbox',title:'World model: learns what will happen',
+               mid:[['World Model',26,1,'--m'],['ŝ_t+1 = f(s_t , a_t)',22,0,'--m']], outs:[[['next state ŝ_t+1',18,1,'--g']],[['reward r̂_t+1 *',18,1,'--g']]], ask:'"What will happen if I do this?"'}];
+    var pulses=[];
+    rows.forEach(function(R){ var y=R.y;
+      T(g,40,y+18,R.title,{'font-size':19,'font-weight':'bold',style:'fill:var('+R.col+')'});
+      box(40,y+40,160,64,'card',[['state s_t',19,1]]); box(40,y+128,160,64,'card',[['action a_t',19,1]]);
+      E('path',{d:'M202,'+(y+72)+' L300,'+(y+104),'class':'wire'},g); E('path',{d:'M202,'+(y+160)+' L300,'+(y+128),'class':'wire'},g);
+      pulses.push([202,y+72,300,y+104,'--ink']); pulses.push([202,y+160,300,y+128,'--ink']);
+      box(302,y+46,270,140,R.cls,R.mid,true);
+      if(R.outs.length===1){ E('path',{d:'M574,'+(y+116)+' L640,'+(y+116),'class':'wire','marker-end':'url(#aw)'},g); pulses.push([574,y+116,640,y+116,R.col]);
+        box(646,y+66,300,100,'gbox',R.outs[0]); }
+      else { E('path',{d:'M574,'+(y+100)+' L640,'+(y+72),'class':'wire','marker-end':'url(#aw)'},g); E('path',{d:'M574,'+(y+132)+' L640,'+(y+160),'class':'wire','marker-end':'url(#aw)'},g);
+        pulses.push([574,y+100,640,y+72,R.col]); pulses.push([574,y+132,640,y+160,R.col]);
+        box(646,y+40,300,64,'gbox',R.outs[0]); box(646,y+128,300,64,'gbox',R.outs[1]); }
+      E('rect',{x:646,y:y-4,width:300,height:34,rx:17,style:'fill:var('+R.col+')'},g);
+      T(g,796,y+19,R.ask,{'text-anchor':'middle','font-size':17,'font-weight':'bold',style:'fill:var(--bg)'});
+    });
+    E('line',{x1:40,y1:292,x2:960,y2:292,style:'stroke:var(--cardline)','stroke-width':2,'stroke-dasharray':'6 6'},g);
+    T(g,40,526,'* Predicting the reward is optional. A world model can learn from data with no rewards at all, like the',{'font-size':14,'class':'mut'});
+    T(g,40,546,'  plain supervised task: predict the next state, loss = ‖s_t+1 − ŝ_t+1‖².',{'font-size':14,'class':'mut'});
+    E('rect',{x:40,y:566,width:920,height:94,rx:16,style:'fill:var(--primary)'},g);
+    T(g,500,602,'Not competitors. Model-based RL uses both:',{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--primaryink)'});
+    T(g,500,638,'predict what will happen with the world model, then decide what to do with RL.',{'text-anchor':'middle','font-size':19,style:'fill:var(--primaryink)'});
+    var dots=pulses.map(function(p){ return {p:p,el:E('circle',{r:6,style:'fill:var('+p[4]+')'},g)}; }), t=0;
+    every(function(){ t=(t+0.035)%2; dots.forEach(function(o){ var isOut=o.p[0]>500, u=isOut? t-1 : t; if(u<0||u>1){ o.el.setAttribute('opacity',0); return; }
+      o.el.setAttribute('opacity',1); o.el.setAttribute('cx',o.p[0]+(o.p[2]-o.p[0])*u); o.el.setAttribute('cy',o.p[1]+(o.p[3]-o.p[1])*u); }); },40);
+  }
+
+  /* ---------- step 3: learned from data ---------- */
+  function s3(){ var g=$('s3'); g.innerHTML='';
+    T(g,40,92,'Experience: many recorded moments',{'font-size':19,'font-weight':'bold','class':'lbl'});
+    E('rect',{x:40,y:106,width:520,height:330,rx:16,'class':'card','stroke-width':2},g);
+    var clip=E('clipPath',{id:'c3'},g); E('rect',{x:42,y:108,width:516,height:326,rx:14},clip);
+    var lane=E('g',{'clip-path':'url(#c3)'},g), rows=[];
+    for(var i=0;i<5;i++){ var r=E('g',{},lane); var sh=[-0.5,0.3,0.7,-0.2,0.1][i], rot=[-30,15,40,-10,5][i], rw=['+1.0','+3.4','−0.1','+2.2','+0.8'][i];
+      roadFrame(r,0,0,96,66,sh,'--g',false); T(r,112,40,'+',{'font-size':22,'font-weight':'bold','class':'lbl'});
+      wheel(r,152,33,20,rot); T(r,186,40,'→',{'font-size':24,'font-weight':'bold','class':'lbl'});
+      roadFrame(r,216,0,96,66,sh-0.4,'--g',false); T(r,328,40,'reward',{'font-size':14,'class':'mut'}); T(r,388,40,rw,{'font-size':18,'font-weight':'bold','class':'r-t'});
+      rows.push(r); }
+    T(g,60,462,'(what it saw, what it did) → (what it saw next, the reward)',{'font-size':16,'font-weight':'bold','class':'g-t'});
+    E('path',{d:'M562,270 L646,270','class':'wire','stroke-width':4,'marker-end':'url(#aw)'},g);
+    T(g,604,256,'train',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'lbl'});
+    E('rect',{x:652,y:170,width:300,height:200,rx:24,style:'fill:var(--m)'},g);
+    T(g,802,256,'World Model',{'text-anchor':'middle','font-size':30,'font-weight':'900',style:'fill:var(--bg)'});
+    var prog=T(g,802,300,'',{'text-anchor':'middle','font-size':16,'font-weight':'bold',style:'fill:var(--bg)'});
+    E('rect',{x:692,y:322,width:220,height:14,rx:7,style:'fill:var(--bg);fill-opacity:.35'},g);
+    var pb=E('rect',{x:692,y:322,width:0,height:14,rx:7,style:'fill:var(--bg)'},g);
+    T(g,652,410,'No hand-written physics.',{'font-size':18,'font-weight':'bold','class':'lbl'});
+    T(g,652,436,'It learns the rules by watching.',{'font-size':18,'class':'lbl'});
+    T(g,40,520,'The data can be almost anything that changes over time:',{'font-size':18,'font-weight':'bold','class':'lbl'});
+    [['Images','--b'],['Numbers','--g'],['Audio','--p'],['Text','--gold'],['Sensors','--r']].forEach(function(c,i){ var x=40+i*186;
+      E('rect',{x:x,y:540,width:170,height:54,rx:27,'class':'card',style:'stroke:var('+c[1]+')','stroke-width':3},g);
+      T(g,x+85,574,c[0],{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var('+c[1]+')'}); });
+    T(g,40,636,'Games, robots, weather, video, markets: if it changes over time, a world model can learn how.',{'font-size':16,'class':'mut'});
+    var off=0, seen=0; every(function(){ off+=1.6; rows.forEach(function(r,i){ var y=((i*80+off)%400)-80+120; r.setAttribute('transform','translate('+(60)+','+(y)+')'); });
+      seen=Math.min(10000,seen+37); prog.textContent=seen.toLocaleString()+' moments seen'; pb.setAttribute('width',220*Math.min(1,seen/10000)); },40);
+  }
+
+  /* ---------- step 4: imagine ahead ---------- */
+  var s4g;
+  function s4base(){ var g=$('s4'); g.innerHTML=''; s4g=g;
+    var x0=30, w=140, gap=24;
+    for(var i=0;i<6;i++){ var x=x0+i*(w+gap);
+      E('rect',{x:x-4,y:150,width:w+8,height:150,rx:10,fill:'none',style:'stroke:var(--cardline)','stroke-width':1.5,'stroke-dasharray':'4 5'},g); }
+    roadFrame(g,x0,154,w,142,0,'--g',false);
+    T(g,x0+w/2,326,'real now',{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'g-t'});
+    T(g,x0+w/2,346,'s_0',{'text-anchor':'middle','font-size':16,'class':'g-t'});
+    E('rect',{x:30,y:400,width:940,height:150,rx:16,'class':'mbox','stroke-width':2.5},g);
+    T(g,52,434,'How it works',{'font-size':19,'font-weight':'bold','class':'m-t'});
+    T(g,52,468,'1.  Start from one real moment.',{'font-size':17,'class':'lbl'});
+    T(g,52,496,'2.  Pick an action; the model predicts the next moment.',{'font-size':17,'class':'lbl'});
+    T(g,52,524,'3.  Treat that prediction as the new "now" and repeat. Nothing touches the real world.',{'font-size':17,'class':'lbl'});
+    E('rect',{x:110,y:586,width:780,height:64,rx:16,style:'fill:var(--primary)'},g);
+    T(g,500,626,'This imagined rollout is called a dream. Later today, an agent learns to drive in one.',{'text-anchor':'middle','font-size':17,'font-weight':'bold',style:'fill:var(--primaryink)'});
+  }
+  function s4play(){ s4base(); var g=s4g, x0=30, w=140, gap=24, sh=[0,-0.3,-0.7,-0.5,0,0.5], rot=[-25,-30,10,30,35];
+    var i=1; every(function(){ if(i>5) return; var x=x0+i*(w+gap), px=x-gap;
+      E('path',{d:'M'+(px-2)+',225 L'+(x-6)+',225','class':'mwire','marker-end':'url(#am)'},g);
+      wheel(g,px+gap/2-2,198,10,rot[i-1]);
+      roadFrame(g,x,154,w,142,sh[i],'--m',true);
+      T(g,x+w/2,326,'imagined',{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'m-t'});
+      T(g,x+w/2,346,'ŝ_'+i,{'text-anchor':'middle','font-size':16,'class':'m-t'});
+      i++; },700); }
+  $('b4').onclick=function(){ stopAll(); s4play(); };
+
+  /* ---------- step 5: plan ---------- */
+  var S5={x:120,y:560}, GOAL={x:880,y:200};
+  var paths=[
+    {d:[[120,560],[300,520],[460,420],[560,330],[700,250],[880,200]], hit:2},
+    {d:[[120,560],[240,420],[300,260],[460,180],[700,160],[880,200]], hit:-1},
+    {d:[[120,560],[400,590],[662,548],[760,430],[820,300],[880,200]], hit:2}];
+  function pd(pts,n){ var d='M'+pts[0][0]+','+pts[0][1]; for(var i=1;i<=n;i++) d+=' L'+pts[i][0]+','+pts[i][1]; return d; }
+  function s5base(){ var g=$('s5'); g.innerHTML='';
+    E('rect',{x:40,y:120,width:920,height:500,rx:18,'class':'card','stroke-width':2},g);
+    [[480,410,58],[700,520,50],[560,240,0]].forEach(function(r){ if(!r[2]) return; E('circle',{cx:r[0],cy:r[1],r:r[2],style:'fill:var(--muted);fill-opacity:.55'},g); T(g,r[0],r[1]-r[2]-8,'rock',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'mut'}); });
+    E('line',{x1:GOAL.x,y1:GOAL.y+30,x2:GOAL.x,y2:GOAL.y-40,style:'stroke:var(--ink)','stroke-width':3},g);
+    E('path',{d:'M'+GOAL.x+','+(GOAL.y-40)+' l40,12 l-40,12 z',style:'fill:var(--g)'},g);
+    T(g,GOAL.x,GOAL.y+54,'goal',{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'g-t'});
+    var rb=E('g',{id:'robot',transform:'translate('+S5.x+','+S5.y+')'},g);
+    E('rect',{x:-20,y:-20,width:40,height:40,rx:8,style:'fill:var(--b)'},rb); E('circle',{cx:-8,cy:-4,r:4,fill:'#fff'},rb); E('circle',{cx:8,cy:-4,r:4,fill:'#fff'},rb);
+    T(g,S5.x,S5.y+44,'robot',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'b-t'});
+    E('g',{id:'s5dyn'},g);
+    var leg=$('s5'); T(leg,620,100,'dashed = imagined in the world model',{'font-size':15,'font-weight':'bold','class':'m-t'});
+  }
+  function s5play(){ s5base(); var dyn=$('s5dyn'), k=0;
+    function tryPath(){ if(k>=paths.length){ go(); return; } var P=paths[k], n=P.hit>=0?P.hit:P.d.length-1, step=0;
+      var line=E('path',{d:'',fill:'none',style:'stroke:var(--m)','stroke-width':4,'stroke-dasharray':'10 8'},dyn);
+      var id=every(function(){ step++; line.setAttribute('d',pd(P.d,Math.min(step,n)));
+        if(step>=n){ clearInterval(id); var e=P.d[n];
+          if(P.hit>=0){ line.setAttribute('style','stroke:var(--r);opacity:.7');
+            T(dyn,e[0],e[1]+10,'✕',{'text-anchor':'middle','font-size':40,'font-weight':'900','class':'r-t'});
+            T(dyn,e[0],e[1]+44,'imagined crash',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'r-t'}); }
+          else { T(dyn,e[0]-70,e[1]-50,'✓ reaches the goal',{'text-anchor':'end','font-size':17,'font-weight':'bold','class':'g-t'}); best=P; }
+          k++; later(tryPath,700); } },260); }
+    var best=null;
+    function go(){ T(dyn,500,656,'Pick the plan that worked in imagination, then act for real (solid green).',{'text-anchor':'middle','font-size':17,'font-weight':'bold','class':'lbl'});
+      var pts=best.d, segs=pts.length-1, rb=$('robot');
+      E('path',{d:pd(pts,segs),fill:'none',style:'stroke:var(--g)','stroke-width':5},dyn);
+      anim(2600,function(u){ var f=u*segs, i=Math.min(segs-1,Math.floor(f)), r=f-i, a=pts[i], b=pts[i+1];
+        rb.setAttribute('transform','translate('+(a[0]+(b[0]-a[0])*r)+','+(a[1]+(b[1]-a[1])*r)+')'); }); }
+    tryPath(); }
+  $('b5').onclick=function(){ stopAll(); s5play(); };
+
+  /* ---------- step 6: real vs imagined practice ---------- */
+  function s6base(){ var g=$('s6'); g.innerHTML='';
+    var P=[[40,'--r','rbox','Model-free RL: real practice','every mistake is a real crash'],[520,'--m','mbox','Model-based RL: practice in a dream','mistakes happen only in imagination']];
+    P.forEach(function(p){ E('rect',{x:p[0],y:120,width:440,height:420,rx:18,'class':p[2],'stroke-width':3},g);
+      T(g,p[0]+220,160,p[3],{'text-anchor':'middle','font-size':21,'font-weight':'bold',style:'fill:var('+p[1]+')'});
+      T(g,p[0]+220,188,p[4],{'text-anchor':'middle','font-size':15,'class':'lbl'}); });
+    // tracks
+    [260,740].forEach(function(cx,i){ E('ellipse',{cx:cx,cy:300,rx:150,ry:80,fill:'none',style:'stroke:var(--road)','stroke-width':22},g);
+      E('ellipse',{cx:cx,cy:300,rx:150,ry:80,fill:'none',style:'stroke:var('+(i?'--m':'--grass)')+')','stroke-width':1.5,'stroke-dasharray':i?'8 6':'none'},g); });
+    window._c1=E('circle',{cx:260,cy:220,r:10,fill:'#c0392b',stroke:'#fff','stroke-width':2},g);
+    window._c2=E('circle',{cx:740,cy:220,r:10,fill:'#c0392b',stroke:'#fff','stroke-width':2},g);
+    var lines=[[60,'real crashes','--r','k1'],[540,'real crashes','--m','k2']];
+    lines.forEach(function(l,i){ T(g,l[0]+20,440,'laps practiced',{'font-size':17,'class':'lbl'}); T(g,l[0]+400,440,'0',{'text-anchor':'end','font-size':24,'font-weight':'900','class':'lbl',id:'lap'+i});
+      T(g,l[0]+20,490,l[1],{'font-size':17,'font-weight':'bold',style:'fill:var('+l[2]+')'}); T(g,l[0]+400,490,'0',{'text-anchor':'end','font-size':30,'font-weight':'900',style:'fill:var('+l[2]+')',id:'crash'+i}); });
+    E('g',{id:'s6x'},g);
+    E('rect',{x:120,y:576,width:760,height:84,rx:16,style:'fill:var(--primary)'},g);
+    T(g,500,612,'Learning in imagination is safer, cheaper and faster.',{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--primaryink)'});
+    T(g,500,640,'The catch: it is only as good as the world model. We will see that problem later.',{'text-anchor':'middle','font-size':16,style:'fill:var(--primaryink)'});
+  }
+  function s6play(){ s6base(); var lap=0, cr=0, ang=-Math.PI/2, x=$('s6x');
+    every(function(){ ang+=0.5; var a=ang; [[_c1,260],[_c2,740]].forEach(function(c){ c[0].setAttribute('cx',c[1]+150*Math.cos(a)); c[0].setAttribute('cy',300+80*Math.sin(a)); });
+      if(ang>-Math.PI/2+2*Math.PI){ ang-=2*Math.PI; lap++; if(lap<=50){ $('lap0').textContent=lap; $('lap1').textContent=lap;
+        if(lap%3!==0 && lap<36){ cr++; $('crash0').textContent=cr; } } } },30); }
+  $('b6').onclick=function(){ stopAll(); s6play(); };
+
+  /* ---------- step 7: today's map ---------- */
+  function s7(){ var g=$('s7'); g.innerHTML='';
+    T(g,500,82,'Ha & Schmidhuber, "World Models" (2018), in the game CarRacing',{'text-anchor':'middle','font-size':17,'class':'mut'});
+    var C=[[60,'V','the eyes','--b','bbox','squeezes each frame','into a few numbers'],[370,'M','the memory','--p','pbox','remembers the drive and','predicts what comes next'],[680,'C','the decision maker','--r','rbox','picks steer, gas','and brake']];
+    C.forEach(function(c,i){ var x=c[0], el=E('g',{opacity:0},g);
+      E('rect',{x:x,y:120,width:260,height:250,rx:20,'class':c[4],'stroke-width':3},el);
+      T(el,x+130,206,c[1],{'text-anchor':'middle','font-size':72,'font-weight':'900',style:'fill:var('+c[3]+')'});
+      T(el,x+130,250,c[2],{'text-anchor':'middle','font-size':22,'font-weight':'bold',style:'fill:var('+c[3]+')'});
+      T(el,x+130,300,c[5],{'text-anchor':'middle','font-size':16,'class':'lbl'}); T(el,x+130,324,c[6],{'text-anchor':'middle','font-size':16,'class':'lbl'});
+      later(function(){ el.setAttribute('opacity',1); el.style.transition='opacity .5s'; },300+i*600); });
+    var wm=E('g',{opacity:0},g);
+    E('rect',{x:46,y:106,width:598,height:278,rx:26,fill:'none',style:'stroke:var(--m)','stroke-width':3,'stroke-dasharray':'10 8'},wm);
+    T(wm,345,410,'the world model = V + M',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'m-t'});
+    later(function(){ wm.style.transition='opacity .5s'; wm.setAttribute('opacity',1); },2200);
+    var road=E('g',{opacity:0},g);
+    T(road,500,470,'Our plan for today',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'lbl'});
+    ['the racetrack','the big picture','V, M and C up close','learning in a dream'].forEach(function(s,i){ var x=90+i*215;
+      E('rect',{x:x,y:490,width:190,height:52,rx:26,'class':'card','stroke-width':2.5},road);
+      T(road,x+95,522,(i+1)+'. '+s,{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'lbl'});
+      if(i<3) E('path',{d:'M'+(x+192)+',516 L'+(x+212)+',516','class':'wire','marker-end':'url(#aw)'},road); });
+    later(function(){ road.style.transition='opacity .5s'; road.setAttribute('opacity',1); },2900);
+    var fin=E('g',{opacity:0},g);
+    E('rect',{x:120,y:586,width:760,height:64,rx:16,style:'fill:var(--primary)'},fin);
+    T(fin,500,626,'One idea all day: learn the world, then imagine before you act.',{'text-anchor':'middle','font-size':21,'font-weight':'900',style:'fill:var(--primaryink)'});
+    later(function(){ fin.style.transition='opacity .5s'; fin.setAttribute('opacity',1); },3500);
+  }
+
+  /* ---------- steps ---------- */
+  var TOTAL=8, starters={1:s1,2:s2,3:s3rl,4:s3,5:s4base,6:s5base,7:s6base,8:s7};
+  var cues=[
+    "Press Next (or the right arrow). In a few steps: what a world model is, and why we would want one.",
+    "Watch the ball. Before it falls, you already know where it will land. That prediction is your own world model at work.",
+    "Definition: given the state now and an action, a world model predicts the next state and the reward.",
+    "RL learns what action to take to maximize reward (a Q-network predicts future reward). A world model learns what will happen if an action is taken.",
+    "It is learned from experience: many recorded moments of (what it saw, what it did, what came next). Any data that changes over time works.",
+    "Press Imagine: feed each prediction back in as the new 'now'. The model rolls forward in its head, with no real world involved.",
+    "Press Plan: the robot tries three routes in imagination, sees two imagined crashes, then drives the one that worked.",
+    "Press Practice: same 50 laps. Learning in the real world costs real crashes; learning in the world model costs none.",
+    "Today: the World Models paper. V sees, M remembers and predicts, C decides. V + M is the world model."
+  ];
+  var step=0, groups=Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var dw=$('dots'); for(var d=0;d<TOTAL;d++) dw.appendChild(document.createElement('i'));
+  var dots=Array.prototype.slice.call(dw.children);
+  function render(){ stopAll();
+    groups.forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-on')===String(step)); });
+    dots.forEach(function(dd,i){ dd.classList.toggle('done',i<step); });
+    $('count').textContent= step===0?'Ready':'Step '+step+' of '+TOTAL;
+    $('cue').textContent=cues[step]; $('back').disabled=(step===0); $('next').disabled=(step===TOTAL);
+    if(starters[step]) starters[step]();
   }
   function next(){ if(step<TOTAL){ step++; render(); } }
   function back(){ if(step>0){ step--; render(); } }
-
-  document.getElementById('next').onclick = next;
-  document.getElementById('back').onclick = back;
-  document.getElementById('reset').onclick = function(){ step=0; render(); };
-  document.getElementById('all').onclick = function(){ step=TOTAL; render(); };
-  document.getElementById('fs').onclick = function(){
-    if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); }
-    else { document.exitFullscreen(); }
-  };
-
-  document.addEventListener('keydown', function(e){
-    if(e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown'){ e.preventDefault(); next(); }
-    else if(e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); back(); }
-    else if(e.key==='Home'){ step=0; render(); }
-    else if(e.key==='End'){ step=TOTAL; render(); }
+  $('next').onclick=next; $('back').onclick=back;
+  $('reset').onclick=function(){ step=0; render(); };
+  $('all').onclick=function(){ step=TOTAL; render(); };
+  $('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
+  document.addEventListener('keydown',function(e){
+    if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
+    else if(e.key==='Home'){ step=0; render(); } else if(e.key==='End'){ step=TOTAL; render(); }
   });
-
   render();
+})();
 </script>
 </body>
 </html>
