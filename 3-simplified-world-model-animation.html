@@ -5,162 +5,408 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>World Models: The Big Picture</title>
 <style>
-  :root{ --ink:#1f2937; --muted:#6b7280; --navy:#002147; --scale:1; }
+  :root, body[data-theme="light"]{
+    --bg:#fbfbfd; --ink:#1f2937; --muted:#6b7280; --head:#1f2937; --bar:rgba(255,255,255,.94); --barline:#e5e7eb;
+    --btn:#ffffff; --btnline:#d1d5db; --btnhover:#f3f4f6; --primary:#002147; --primaryink:#ffffff; --cue:#002147;
+    --wire:#444444; --wirew:2;
+    --env-fill:#eaf7ee; --env-stroke:#1a8a3a; --env-text:#145a2a;
+    --vae-fill:#ffffff; --vae-stroke:#2f6df0; --vae-text:#204a9a;
+    --mdn-fill:#f4eefb; --mdn-stroke:#7c3aed; --mdn-text:#5a2ea6;
+    --c-fill:#ffffff; --c-stroke:#e0342b; --c-text:#c0271f;
+    --wm:#2f6df0; --label:#1f2937; --pulse:#E0A020; --card:#ffffff; --cardline:#d9e1ec; --track:#e5e7eb;
+  }
+  body[data-theme="dark"]{
+    --bg:#0f1b2d; --ink:#e5ecf6; --muted:#9fb0c8; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
+    --btn:#17263d; --btnline:#34496a; --btnhover:#203350; --primary:#FFC400; --primaryink:#0f1b2d; --cue:#FFD54A;
+    --wire:#9fb0c8; --wirew:2;
+    --env-fill:#12391f; --env-stroke:#4ade80; --env-text:#bbf7d0;
+    --vae-fill:#142544; --vae-stroke:#60a5fa; --vae-text:#bfdbfe;
+    --mdn-fill:#2a1a4d; --mdn-stroke:#a78bfa; --mdn-text:#ddd6fe;
+    --c-fill:#3b1414; --c-stroke:#f87171; --c-text:#fecaca;
+    --wm:#60a5fa; --label:#e5ecf6; --pulse:#FFD54A; --card:#17263d; --cardline:#34496a; --track:#2a3b55;
+  }
+  body[data-theme="contrast"]{
+    --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
+    --btn:#ffffff; --btnline:#000000; --btnhover:#eeeeee; --primary:#000000; --primaryink:#ffffff; --cue:#000000;
+    --wire:#000000; --wirew:3;
+    --env-fill:#ffffff; --env-stroke:#006400; --env-text:#003300;
+    --vae-fill:#ffffff; --vae-stroke:#0033cc; --vae-text:#001a66;
+    --mdn-fill:#ffffff; --mdn-stroke:#5b00b3; --mdn-text:#3d0078;
+    --c-fill:#ffffff; --c-stroke:#b30000; --c-text:#800000;
+    --wm:#0033cc; --label:#000000; --pulse:#ff8c00; --card:#ffffff; --cardline:#000000; --track:#cccccc;
+  }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    color:var(--ink); background:#fbfbfd; display:flex; flex-direction:column; min-height:100%}
-  header{padding:22px 30px 4px; zoom:var(--scale)}
-  header h1{margin:0; font-size:28px; font-weight:800; letter-spacing:-.3px}
-  header p{margin:5px 0 0; font-size:16px; color:var(--muted)}
-  .stage{flex:1; display:flex; justify-content:center; align-items:flex-start; padding:8px 24px 20px; zoom:var(--scale)}
-  svg#diagram{width:100%; max-width:980px; height:auto}
+    color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; transition:background .3s}
+  header{padding:18px 30px 2px; display:flex; align-items:flex-start; gap:20px}
+  header h1{margin:0; font-size:28px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
+  header p{margin:5px 0 0; font-size:18px; color:var(--muted)}
+  .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
+  .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:4px 24px 8px}
+  svg#diagram{width:100%; height:100%; max-width:1080px}
+
+  /* themed diagram parts (CSS beats the SVG attributes) */
+  .wire{stroke:var(--wire); stroke-width:var(--wirew); fill:none}
+  .arrowhead{fill:var(--wire)}
+  .env-box{fill:var(--env-fill); stroke:var(--env-stroke)}  .env-text{fill:var(--env-text)}
+  .vae-box{fill:var(--vae-fill); stroke:var(--vae-stroke)}  .vae-text{fill:var(--vae-text)}
+  .mdn-box{fill:var(--mdn-fill); stroke:var(--mdn-stroke)}  .mdn-text{fill:var(--mdn-text)}
+  .c-box{fill:var(--c-fill); stroke:var(--c-stroke)}        .c-text{fill:var(--c-text)}
+  .wm-box{stroke:var(--wm); fill:none}  .wm-text{fill:var(--wm)}
+  .lbl{fill:var(--label)}
+  .card{fill:var(--card); stroke:var(--cardline)}
+  .trackbar{fill:var(--track)}
+  .zbar{fill:var(--vae-stroke)}
+  .whl{stroke:var(--label)} .whlf{fill:var(--label)}
+  .hbar{fill:var(--mdn-stroke)}
+
   .grp{opacity:0; transform:translateY(6px); transition:opacity .5s ease, transform .5s ease}
   .grp.on{opacity:1; transform:none}
+  .runonly{opacity:0; transition:opacity .4s}
+  body.running .runonly, body.ranonce .runonly{opacity:1}
+  .hot .env-box, .hot .vae-box, .hot .mdn-box, .hot .c-box{stroke-width:5; filter:drop-shadow(0 0 6px var(--pulse))}
+  .pulse{fill:var(--pulse); stroke:#ffffff; stroke-width:2; opacity:0}
   @media (prefers-reduced-motion:reduce){.grp{transition:none; transform:none}}
-  .bar{position:sticky; bottom:0; z-index:5; display:flex; align-items:center; gap:14px;
-    padding:11px 22px; background:rgba(255,255,255,.93); backdrop-filter:blur(6px); border-top:1px solid #e5e7eb}
-  .bar button{font:inherit; border-radius:9px; padding:8px 15px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink); transition:background .15s}
-  .bar button:hover{background:#f3f4f6}
+
+  .bar{display:flex; align-items:center; gap:12px; padding:10px 20px; background:var(--bar); border-top:1px solid var(--barline)}
+  .bar button{font:inherit; font-size:15px; border-radius:9px; padding:8px 14px; cursor:pointer; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
+  .bar button:hover{background:var(--btnhover)}
   .bar button:disabled{opacity:.4; cursor:default}
-  .bar button.primary{background:var(--navy); border-color:var(--navy); color:#fff}
-  .bar button.primary:hover{background:#00305f}
+  .bar button.primary{background:var(--primary); border-color:var(--primary); color:var(--primaryink); font-weight:700}
+  .bar button.run{background:var(--pulse); border-color:var(--pulse); color:#1f2937; font-weight:800}
   .bar button:focus-visible{outline:3px solid #9ec5ff; outline-offset:2px}
-  .prog{flex:1; text-align:center}
-  .prog .count{font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.3px}
-  .prog .cue{font-size:15px; margin-top:2px; min-height:20px}
+  .prog{flex:1; text-align:center; min-width:0}
+  .prog .count{font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .prog .cue{font-size:18px; font-weight:600; color:var(--cue); margin-top:3px; min-height:24px}
   .dots{display:flex; gap:5px; justify-content:center; margin-top:6px}
-  .dots i{width:8px; height:8px; border-radius:50%; background:#d1d5db; transition:background .2s}
-  .dots i.done{background:var(--navy)}
-  .ghost{border:none; background:transparent; color:var(--muted); padding:8px 10px}
-  .ghost:hover{background:#f3f4f6}
+  .dots i{width:8px; height:8px; border-radius:50%; background:var(--btnline)}
+  .dots i.done{background:var(--primary)}
+  .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
+  .spd{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted)}
+  .spd input{width:80px}
 </style>
 </head>
-<body>
+<body data-theme="light">
 <header>
-  <h1>World Models: The Big Picture</h1>
-  <p>See, remember, act. The three parts and the loop, before we open each box. (Dr. Elbasheer)</p>
+  <div>
+    <h1>World Models: The Big Picture</h1>
+    <p>Three parts and one loop: see, remember, act.</p>
+  </div>
+  <label class="theme">Theme
+    <select id="theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="contrast">High contrast</option>
+    </select>
+  </label>
 </header>
+
 <div class="stage">
-  <svg id="diagram" viewBox="0 0 1000 640" font-family="Helvetica, Arial, sans-serif">
+  <svg id="diagram" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" font-family="Helvetica, Arial, sans-serif">
   <defs>
-    <marker id="arr" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#444"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="6.5" refY="3" orient="auto"><path class="arrowhead" d="M0,0 L7,3 L0,6 z"/></marker>
     <clipPath id="obsclip"><rect x="45" y="182" width="150" height="150" rx="4"/></clipPath>
   </defs>
-  <g class="grp" data-step="1">
-    <rect x="250" y="38" width="380" height="50" rx="8" fill="#eaf7ee" stroke="#1a8a3a" stroke-width="2"/>
-    <text x="440" y="70" text-anchor="middle" font-size="21" font-weight="bold" fill="#145a2a">Environment</text>
+
+  <!-- 1 environment -->
+  <g class="grp" data-step="1" id="g-env">
+    <rect class="env-box" x="250" y="38" width="380" height="50" rx="8" stroke-width="2"/>
+    <text class="env-text" x="440" y="70" text-anchor="middle" font-size="21" font-weight="bold">Environment</text>
   </g>
 
+  <!-- 2 observation -->
   <g class="grp" data-step="2">
-    <path d="M250,63 L120,63 L120,176" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+    <path id="w-envobs" class="wire" d="M250,63 L120,63 L120,176" marker-end="url(#arr)"/>
     <rect x="45" y="182" width="150" height="150" rx="4" fill="#5fae63"/>
     <g clip-path="url(#obsclip)">
-      <path d="M72,336 C56,250 152,258 150,178" fill="none" stroke="#8d8d8d" stroke-width="34"/>
-      <path d="M72,336 C56,250 152,258 150,178" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-dasharray="6 8"/>
+      <path id="obsRoad" d="M72,336 C56,250 152,258 150,178" fill="none" stroke="#8d8d8d" stroke-width="34"/>
+      <path id="obsMid" d="M72,336 C56,250 152,258 150,178" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-dasharray="6 8"/>
       <rect x="45" y="314" width="150" height="18" fill="#111"/>
-      <rect x="104" y="260" width="13" height="17" rx="2" fill="#c0392b" transform="rotate(12 110 268)"/>
+      <rect id="obsSpeed" x="52" y="319" width="40" height="8" fill="#ffffff"/>
+      <rect id="obsCar" x="-6.5" y="-8.5" width="13" height="17" rx="2" fill="#c0392b" transform="translate(110,268) rotate(12)"/>
     </g>
-    <text x="120" y="352" text-anchor="middle" font-size="18" fill="#1f2937">Observation</text>
+    <rect id="obsFrame" x="45" y="182" width="150" height="150" rx="4" fill="none" stroke="var(--pulse)" stroke-width="0"/>
+    <text class="lbl" x="120" y="354" text-anchor="middle" font-size="18">Observation</text>
+    <text class="lbl runonly" id="obsT" x="120" y="374" text-anchor="middle" font-size="14" font-weight="bold">frame at t = 0</text>
+    <!-- camera on the wire -->
+    <g class="runonly" transform="translate(150,63)">
+      <rect x="-17" y="-12" width="34" height="24" rx="5" fill="#374151" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="-7" y="-17" width="12" height="6" rx="2" fill="#374151"/>
+      <circle cx="0" cy="0" r="7" fill="#9ec5ff" stroke="#ffffff" stroke-width="1.5"/>
+      <path id="flash" d="M0,-34 L5,-20 L18,-26 L10,-14 L24,-10 L10,-6 L16,6 L4,-2 L0,10 L-4,-2 L-16,6 L-10,-6 L-24,-10 L-10,-14 L-18,-26 L-5,-20 Z" fill="#FFD54A" opacity="0" transform="translate(0,-6) scale(1.3)"/>
+    </g>
   </g>
 
-  <g class="grp" data-step="3">
-    <path d="M197,257 L336,257" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <path d="M340,175 L440,230 L440,285 L340,340 Z" fill="#ffffff" stroke="#2f6df0" stroke-width="2.5"/>
-    <path d="M540,175 L440,230 L440,285 L540,340 Z" fill="#ffffff" stroke="#2f6df0" stroke-width="2.5"/>
-    <text x="440" y="162" text-anchor="middle" font-size="19" font-weight="bold" fill="#204a9a">VAE (V)</text>
+  <!-- 3 VAE -->
+  <g class="grp" data-step="3" id="g-vae">
+    <path id="w-obsvae" class="wire" d="M197,257 L336,257" marker-end="url(#arr)"/>
+    <path class="vae-box" d="M340,175 L440,230 L440,285 L340,340 Z" stroke-width="2.5"/>
+    <path class="vae-box" d="M540,175 L440,230 L440,285 L540,340 Z" stroke-width="2.5"/>
+    <text class="vae-text" x="440" y="162" text-anchor="middle" font-size="19" font-weight="bold">VAE (V) <tspan font-size="15" font-style="italic">the eyes</tspan></text>
   </g>
 
+  <!-- 4 z -->
   <g class="grp" data-step="4">
-    <path d="M440,340 L440,428" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <text x="422" y="362" font-size="18" font-style="italic" fill="#1f2937">z</text>
+    <path id="w-vaem" class="wire" d="M440,340 L440,428" marker-end="url(#arr)"/>
+    <text class="lbl" x="422" y="362" font-size="18" font-style="italic">z</text>
+    <g class="runonly" id="zbars"></g>
   </g>
 
-  <g class="grp" data-step="5">
-    <rect x="330" y="430" width="220" height="54" rx="5" fill="#f4eefb" stroke="#7c3aed" stroke-width="2"/>
-    <text x="440" y="463" text-anchor="middle" font-size="18" font-weight="bold" fill="#5a2ea6">MDN-RNN (M)</text>
+  <!-- 5 MDN-RNN -->
+  <g class="grp" data-step="5" id="g-mdn">
+    <rect class="mdn-box" x="330" y="430" width="220" height="54" rx="5" stroke-width="2"/>
+    <text class="mdn-text" x="440" y="463" text-anchor="middle" font-size="18" font-weight="bold">MDN-RNN (M)</text>
+    <text class="mdn-text" x="270" y="505" font-size="15" font-style="italic" font-weight="bold">the memory</text>
   </g>
 
+  <!-- 6 h loop -->
   <g class="grp" data-step="6">
-    <path d="M478,484 C474,524 520,524 516,487" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <text x="528" y="514" font-size="18" font-style="italic" fill="#1f2937">h</text>
+    <path id="w-hloop" class="wire" d="M478,484 C474,524 520,524 516,487" marker-end="url(#arr)"/>
+    <text class="lbl" x="528" y="514" font-size="18" font-style="italic">h</text>
   </g>
 
-  <g class="grp" data-step="7">
-    <path d="M650,382 L650,600 L812,491 Z" fill="#ffffff" stroke="#e0342b" stroke-width="2.5"/>
-    <text x="664" y="497" font-size="16" font-weight="bold" fill="#c0271f">Controller (C)</text>
-    <path d="M440,392 L648,392" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <text x="612" y="384" font-size="16" font-style="italic" fill="#1f2937">z</text>
-    <path d="M550,462 L648,462" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <text x="600" y="453" font-size="16" font-style="italic" fill="#1f2937">h</text>
+  <!-- 7 controller -->
+  <g class="grp" data-step="7" id="g-c">
+    <path class="c-box" d="M650,382 L650,600 L812,491 Z" stroke-width="2.5"/>
+    <text class="c-text" x="664" y="490" font-size="16" font-weight="bold">Controller (C)</text>
+    <text class="c-text" x="664" y="510" font-size="14" font-style="italic" font-weight="bold">the decision</text>
+    <text class="c-text" x="664" y="527" font-size="14" font-style="italic" font-weight="bold">maker</text>
+    <path id="w-zc" class="wire" d="M440,392 L648,392" marker-end="url(#arr)"/>
+    <text class="lbl" x="612" y="384" font-size="16" font-style="italic">z</text>
+    <path id="w-hc" class="wire" d="M550,462 L648,462" marker-end="url(#arr)"/>
+    <text class="lbl" x="600" y="453" font-size="16" font-style="italic">h</text>
   </g>
 
+  <!-- 8 action -->
   <g class="grp" data-step="8">
-    <path d="M812,491 L878,491 L878,63 L632,63" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <path d="M650,585 L430,585 L430,486" fill="none" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
-    <text x="724" y="52" font-size="17" font-style="italic" fill="#1f2937">action</text>
-    <text x="820" y="486" font-size="17" font-style="italic" fill="#1f2937">action</text>
-    <text x="468" y="606" font-size="17" font-style="italic" fill="#1f2937">action</text>
+    <path id="w-cenv" class="wire" d="M812,491 L878,491 L878,63 L632,63" marker-end="url(#arr)"/>
+    <path id="w-cm" class="wire" d="M650,585 L430,585 L430,486" marker-end="url(#arr)"/>
+    <text class="lbl" x="724" y="52" font-size="17" font-style="italic">action</text>
+    <text class="lbl" x="820" y="484" font-size="17" font-style="italic">action</text>
+    <text class="lbl" x="468" y="606" font-size="17" font-style="italic">action</text>
+    <!-- action panel -->
+    <g class="runonly" transform="translate(898,380)">
+      <rect class="card" x="0" y="0" width="96" height="210" rx="10" stroke-width="1.5"/>
+      <text class="c-text" x="48" y="20" text-anchor="middle" font-size="13" font-weight="bold">action a<tspan font-size="10" dy="3">t</tspan></text>
+      <g id="wheel" transform="translate(48,56)">
+        <circle class="whl" r="22" fill="none" stroke-width="5"/>
+        <circle class="whlf" r="5"/>
+        <line class="whl" x1="0" y1="0" x2="0" y2="-20" stroke-width="4"/>
+        <line class="whl" x1="0" y1="0" x2="-19" y2="9" stroke-width="4"/>
+        <line class="whl" x1="0" y1="0" x2="19" y2="9" stroke-width="4"/>
+      </g>
+      <text class="lbl" id="steerTxt" x="48" y="98" text-anchor="middle" font-size="12" font-weight="bold">steer 0.00</text>
+      <text class="lbl" x="10" y="122" font-size="12" font-weight="bold">gas</text>
+      <rect class="trackbar" x="10" y="128" width="76" height="12" rx="6"/>
+      <rect id="gasBar" x="10" y="128" width="40" height="12" rx="6" fill="#0E9F6E"/>
+      <text class="lbl" x="10" y="160" font-size="12" font-weight="bold">brake</text>
+      <rect class="trackbar" x="10" y="166" width="76" height="12" rx="6"/>
+      <rect id="brakeBar" x="10" y="166" width="0" height="12" rx="6" fill="#E11D48"/>
+      <text class="lbl" x="48" y="200" text-anchor="middle" font-size="11" font-style="italic">3 numbers</text>
+    </g>
   </g>
 
+  <!-- 9 world model box -->
   <g class="grp" data-step="9">
-    <rect x="258" y="118" width="336" height="398" rx="10" fill="none" stroke="#2f6df0" stroke-width="2.5" stroke-dasharray="9 7"/>
-    <text x="378" y="140" font-size="19" font-weight="bold" fill="#2f6df0">World model</text>
+    <rect class="wm-box" x="258" y="118" width="336" height="398" rx="10" stroke-width="2.5" stroke-dasharray="9 7"/>
+    <text class="wm-text" x="262" y="111" font-size="19" font-weight="bold">World model = V + M</text>
   </g>
+
+  <!-- timestep badge -->
+  <g class="runonly">
+    <rect x="20" y="10" width="150" height="34" rx="17" fill="var(--primary)"/>
+    <text id="tBadge" x="95" y="33" text-anchor="middle" font-size="17" font-weight="bold" fill="var(--primaryink)">t = 0</text>
+  </g>
+
+  <!-- pulses -->
+  <circle class="pulse" id="p-envobs" r="8"/>
+  <circle class="pulse" id="p-obsvae" r="8"/>
+  <circle class="pulse" id="p-vaem" r="8"/>
+  <circle class="pulse" id="p-zc" r="8"/>
+  <circle class="pulse" id="p-hloop" r="7"/>
+  <circle class="pulse" id="p-hc" r="8"/>
+  <circle class="pulse" id="p-cenv" r="8"/>
+  <circle class="pulse" id="p-cm" r="8"/>
   </svg>
 </div>
+
 <div class="bar">
   <button id="back">&#8592; Back</button>
   <div class="prog">
-    <div class="count" id="count">Step 0 of 9</div>
+    <div class="count" id="count">Ready</div>
     <div class="cue" id="cue"></div>
     <div class="dots" id="dots"></div>
   </div>
   <button id="next" class="primary">Next &#8594;</button>
+  <button id="run" class="run" disabled title="Available after step 9">&#9654; Run the loop</button>
+  <label class="spd">speed <input type="range" id="spd" min="1" max="5" value="2"></label>
   <button class="ghost" id="reset">Reset</button>
   <button class="ghost" id="all">Reveal all</button>
   <button class="ghost" id="fs">Full screen</button>
 </div>
+
 <script>
+  /* ---------------- theme ---------------- */
+  var themeSel=document.getElementById('theme');
+  function setTheme(v){ document.body.setAttribute('data-theme',v); themeSel.value=v; try{ localStorage.setItem('wm-theme',v); }catch(e){} }
+  try{ var saved=localStorage.getItem('wm-theme'); if(saved) setTheme(saved); }catch(e){}
+  themeSel.onchange=function(){ setTheme(themeSel.value); };
+
+  /* ---------------- step reveal ---------------- */
   var TOTAL = 9;
   var cues = [
     "Press Next (or the right arrow) to begin",
     "The environment is the world the agent lives in.",
     "At each moment the environment shows an observation, a single frame.",
-    "The VAE (V) is the eyes. It compresses that frame into a small code.",
-    "That compact code is z, the latent.",
-    "The MDN-RNN (M) is the memory. It predicts what tends to happen next.",
-    "M carries a hidden memory h that loops back into itself each step.",
+    "The VAE (V) is the eyes. Its encoder squeezes the frame into a small code. The decoder half is only needed during training.",
+    "That small code is z, the latent: a short list of numbers that describes the frame.",
+    "The MDN-RNN (M) is the memory. It predicts the next z, as a range of possibilities rather than one answer.",
+    "M keeps a hidden memory h, which loops back into itself every timestep.",
     "The Controller (C) is the decision maker. It reads z and h.",
-    "C outputs an action. It drives the environment and also feeds back into the world model, so the loop can repeat.",
-    "V and M together are the world model. C is the policy that rides on top of it."
+    "C outputs an action. It goes to the environment, and back into M, so M knows what was done. Then the loop repeats.",
+    "V and M together are the world model. C is a small policy that rides on top of it. Press Run the loop to watch it go."
   ];
   var step = 0;
   var els = Array.prototype.slice.call(document.querySelectorAll('.grp'));
   var dotsWrap = document.getElementById('dots');
   for (var i=0;i<TOTAL;i++){ dotsWrap.appendChild(document.createElement('i')); }
   var dots = Array.prototype.slice.call(dotsWrap.children);
+  function $(id){ return document.getElementById(id); }
   function render(){
     els.forEach(function(el){ el.classList.toggle('on', parseInt(el.getAttribute('data-step'),10) <= step); });
     dots.forEach(function(d,idx){ d.classList.toggle('done', idx < step); });
-    document.getElementById('count').textContent = 'Step '+step+' of '+TOTAL;
-    document.getElementById('cue').innerHTML = cues[step];
-    document.getElementById('back').disabled = (step===0);
-    document.getElementById('next').disabled = (step===TOTAL);
+    if(!running){
+      $('count').textContent = step===0 ? 'Ready' : 'Step '+step+' of '+TOTAL;
+      $('cue').textContent = cues[step];
+    }
+    $('back').disabled = (step===0 || running);
+    $('next').disabled = (step===TOTAL || running);
+    $('run').disabled = (step!==TOTAL);
   }
   function next(){ if(step<TOTAL){ step++; render(); } }
   function back(){ if(step>0){ step--; render(); } }
-  document.getElementById('next').onclick = next;
-  document.getElementById('back').onclick = back;
-  document.getElementById('reset').onclick = function(){ step=0; render(); };
-  document.getElementById('all').onclick = function(){ step=TOTAL; render(); };
-  document.getElementById('fs').onclick = function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
+
+  /* ---------------- the running loop ---------------- */
+  var running=false, raf=null, t=0, tickStart=0, phase=0, curv=0, lastStage=-1;
+  var steer=0, gas=0.5, brake=0, zvals=[], hvals=[];
+  var SPEEDS=[3200,2400,1800,1300,900];
+  for(var k=0;k<8;k++){ zvals.push(0.5); hvals.push(0.5); }
+
+  // z bars (8 shown, to the left of the z arrow)
+  (function(){ var g=$('zbars'), s='';
+    for(var k=0;k<8;k++){ s+='<rect class="zbar" id="zb'+k+'" x="'+(352+k*9)+'" y="380" width="7" height="20" rx="1.5"/>'; }
+    s+='<text class="vae-text" x="388" y="418" text-anchor="middle" font-size="11" font-style="italic">z (8 of 32)</text>';
+    g.innerHTML=s; })();
+
+  function road(ph,cv){
+    var b=108+22*Math.sin(ph*0.7), tp=118+48*Math.sin(ph*0.45+1.0);
+    var c1=b+46*cv, c2=tp-46*cv;
+    return {b:b,tp:tp,c1:c1,c2:c2,d:'M'+b.toFixed(1)+',340 C'+c1.toFixed(1)+',282 '+c2.toFixed(1)+',232 '+tp.toFixed(1)+',174'};
+  }
+  function bez(r,u){ // point and angle on the cubic at parameter u
+    var x0=r.b,y0=340,x1=r.c1,y1=282,x2=r.c2,y2=232,x3=r.tp,y3=174, m=1-u;
+    var x=m*m*m*x0+3*m*m*u*x1+3*m*u*u*x2+u*u*u*x3, y=m*m*m*y0+3*m*m*u*y1+3*m*u*u*y2+u*u*u*y3;
+    var dx=3*m*m*(x1-x0)+6*m*u*(x2-x1)+3*u*u*(x3-x2), dy=3*m*m*(y1-y0)+6*m*u*(y2-y1)+3*u*u*(y3-y2);
+    return {x:x,y:y,a:Math.atan2(dy,dx)*180/Math.PI+90};
+  }
+  function newObservation(){
+    phase+=0.55; curv=Math.sin(phase*0.9)*0.9;
+    var r=road(phase,curv);
+    $('obsRoad').setAttribute('d',r.d); $('obsMid').setAttribute('d',r.d);
+    var p=bez(r,0.42);
+    $('obsCar').setAttribute('transform','translate('+p.x.toFixed(1)+','+p.y.toFixed(1)+') rotate('+p.a.toFixed(1)+')');
+    $('obsSpeed').setAttribute('width',(18+60*gas).toFixed(1));
+    $('obsT').textContent='frame at t = '+t;
+    var target=(r.tp-r.b)/140+curv*0.3;
+    steer=Math.max(-1,Math.min(1,target));
+  }
+  function newZ(){
+    for(var k=0;k<8;k++){
+      var v=0.5+0.45*Math.sin(phase*(0.6+k*0.17)+k*1.3+curv*(k%3-1));
+      zvals[k]=v; $('zb'+k).setAttribute('height',(4+32*v).toFixed(1)); $('zb'+k).setAttribute('y',(400-32*v).toFixed(1));
+    }
+  }
+  function newAction(){
+    gas=Math.max(0.15,1-Math.abs(steer)*0.85); brake=Math.abs(steer)>0.65?0.55:0;
+    $('wheel').setAttribute('transform','translate(48,56) rotate('+(steer*90).toFixed(1)+')');
+    $('steerTxt').textContent='steer '+(steer>=0?'+':'')+steer.toFixed(2);
+    $('gasBar').setAttribute('width',(76*gas).toFixed(1));
+    $('brakeBar').setAttribute('width',(76*brake).toFixed(1));
+  }
+
+  var paths={}; ['envobs','obsvae','vaem','zc','hloop','hc','cenv','cm'].forEach(function(n){ paths[n]=$('w-'+n); });
+  // [pulse, start, end] as fractions of one timestep
+  var SEG=[['envobs',0.00,0.17],['obsvae',0.19,0.32],['vaem',0.34,0.47],['zc',0.34,0.52],['hloop',0.48,0.58],['hc',0.59,0.70],['cenv',0.72,0.97],['cm',0.72,0.88]];
+  var STAGES=[
+    [0.00,'Camera snaps a new frame from the environment: the new observation.', function(){ flash(); hot('g-env',false); }],
+    [0.18,'V squeezes the new frame into z.', function(){ newObservation(); hot('g-vae',true); }],
+    [0.33,'z goes to M and to C.', function(){ newZ(); hot('g-vae',false); hot('g-mdn',true); }],
+    [0.48,'M updates its memory h.', function(){}],
+    [0.59,'C reads z and h and picks an action.', function(){ hot('g-mdn',false); hot('g-c',true); }],
+    [0.71,'The action goes to the environment, and back into M.', function(){ newAction(); hot('g-c',false); }],
+    [0.96,'The world changes. One timestep done.', function(){ hot('g-env',true); }]
+  ];
+  function hot(id,on){ var g=$(id); if(g) g.classList.toggle('hot',on); }
+  function flash(){ var f=$('flash'); f.style.transition='none'; f.setAttribute('opacity','1');
+    $('obsFrame').setAttribute('stroke-width','5');
+    setTimeout(function(){ f.style.transition='opacity .35s'; f.setAttribute('opacity','0'); $('obsFrame').setAttribute('stroke-width','0'); },140); }
+
+  function frame(now){
+    if(!running) return;
+    var T=SPEEDS[+$('spd').value-1];
+    var u=(now-tickStart)/T;
+    if(u>=1){ t++; $('tBadge').textContent='t = '+t; tickStart=now; u=0; lastStage=-1; }
+    for(var s=STAGES.length-1;s>=0;s--){ if(u>=STAGES[s][0]){ if(s!==lastStage){ lastStage=s; STAGES[s][2]();
+        $('count').textContent='Running: timestep t = '+t; $('cue').textContent=STAGES[s][1]; } break; } }
+    SEG.forEach(function(sg){
+      var c=$('p-'+sg[0]);
+      if(u>=sg[1] && u<=sg[2]){ var f=(u-sg[1])/(sg[2]-sg[1]), P=paths[sg[0]], L=P.getTotalLength(), pt=P.getPointAtLength(L*f);
+        c.setAttribute('cx',pt.x); c.setAttribute('cy',pt.y); c.style.opacity=1; }
+      else c.style.opacity=0;
+    });
+    raf=requestAnimationFrame(frame);
+  }
+  function startRun(){
+    if(step!==TOTAL){ step=TOTAL; }
+    running=true; document.body.classList.add('running','ranonce');
+    $('run').innerHTML='&#9632; Stop'; tickStart=performance.now(); lastStage=-1;
+    render(); raf=requestAnimationFrame(frame);
+  }
+  function stopRun(){
+    running=false; document.body.classList.remove('running'); if(raf) cancelAnimationFrame(raf);
+    ['g-env','g-vae','g-mdn','g-c'].forEach(function(id){ hot(id,false); });
+    Array.prototype.forEach.call(document.querySelectorAll('.pulse'),function(c){ c.style.opacity=0; });
+    $('run').innerHTML='&#9654; Run the loop';
+    render(); $('count').textContent='Paused at t = '+t; $('cue').textContent='Stopped. Press Run the loop to continue.';
+  }
+  function resetAll(){
+    if(running) stopRun();
+    t=0; phase=0; curv=0; steer=0; gas=0.5; brake=0;
+    $('tBadge').textContent='t = 0'; $('obsT').textContent='frame at t = 0';
+    document.body.classList.remove('ranonce');
+    var d='M72,336 C56,250 152,258 150,178'; $('obsRoad').setAttribute('d',d); $('obsMid').setAttribute('d',d);
+    $('obsCar').setAttribute('transform','translate(110,268) rotate(12)'); $('obsSpeed').setAttribute('width','40');
+    newAction(); for(var k=0;k<8;k++){ $('zb'+k).setAttribute('height','20'); $('zb'+k).setAttribute('y','380'); }
+    step=0; render();
+  }
+
+  $('next').onclick = next;
+  $('back').onclick = back;
+  $('run').onclick = function(){ running?stopRun():startRun(); };
+  $('reset').onclick = resetAll;
+  $('all').onclick = function(){ if(!running){ step=TOTAL; render(); } };
+  $('fs').onclick = function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
   document.addEventListener('keydown', function(e){
-    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
-    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
-    else if(e.key==='Home'){ step=0; render(); }
-    else if(e.key==='End'){ step=TOTAL; render(); }
+    if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='SELECT')) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); if(!running) next(); }
+    else if(e.key===' '){ e.preventDefault(); if(step===TOTAL){ running?stopRun():startRun(); } else next(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); if(!running) back(); }
+    else if(e.key==='Home'){ resetAll(); }
+    else if(e.key==='End'){ if(!running){ step=TOTAL; render(); } }
   });
+  newAction();
   render();
 </script>
 </body>
