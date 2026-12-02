@@ -13,7 +13,7 @@
     --vae-fill:#ffffff; --vae-stroke:#2f6df0; --vae-text:#204a9a;
     --mdn-fill:#f4eefb; --mdn-stroke:#7c3aed; --mdn-text:#5a2ea6;
     --c-fill:#ffffff; --c-stroke:#e0342b; --c-text:#c0271f;
-    --wm:#2f6df0; --label:#1f2937; --pulse:#E0A020; --card:#ffffff; --cardline:#d9e1ec; --track:#e5e7eb;
+    --title-wm:#c026a3; --wm:#2f6df0; --label:#1f2937; --pulse:#E0A020; --card:#ffffff; --cardline:#d9e1ec; --track:#e5e7eb;
   }
   body[data-theme="dark"]{
     --bg:#0f1b2d; --ink:#e5ecf6; --muted:#9fb0c8; --head:#ffffff; --bar:rgba(15,27,45,.95); --barline:#2a3b55;
@@ -23,7 +23,7 @@
     --vae-fill:#142544; --vae-stroke:#60a5fa; --vae-text:#bfdbfe;
     --mdn-fill:#2a1a4d; --mdn-stroke:#a78bfa; --mdn-text:#ddd6fe;
     --c-fill:#3b1414; --c-stroke:#f87171; --c-text:#fecaca;
-    --wm:#60a5fa; --label:#e5ecf6; --pulse:#FFD54A; --card:#17263d; --cardline:#34496a; --track:#2a3b55;
+    --title-wm:#f472b6; --wm:#60a5fa; --label:#e5ecf6; --pulse:#FFD54A; --card:#17263d; --cardline:#34496a; --track:#2a3b55;
   }
   body[data-theme="contrast"]{
     --bg:#ffffff; --ink:#000000; --muted:#222222; --head:#000000; --bar:#ffffff; --barline:#000000;
@@ -33,7 +33,7 @@
     --vae-fill:#ffffff; --vae-stroke:#0033cc; --vae-text:#001a66;
     --mdn-fill:#ffffff; --mdn-stroke:#5b00b3; --mdn-text:#3d0078;
     --c-fill:#ffffff; --c-stroke:#b30000; --c-text:#800000;
-    --wm:#0033cc; --label:#000000; --pulse:#ff8c00; --card:#ffffff; --cardline:#000000; --track:#cccccc;
+    --title-wm:#99006b; --wm:#0033cc; --label:#000000; --pulse:#ff8c00; --card:#ffffff; --cardline:#000000; --track:#cccccc;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
@@ -42,6 +42,12 @@
   header{padding:18px 30px 2px; display:flex; align-items:flex-start; gap:20px}
   header h1{margin:0; font-size:28px; font-weight:800; letter-spacing:-.3px; color:var(--head)}
   header p{margin:5px 0 0; font-size:18px; color:var(--muted)}
+  header h1 .h-wm{color:var(--title-wm)}
+  header p .kw{font-weight:800; padding:1px 9px 2px; border-radius:999px; border:2px solid}
+  header p .kw.see{color:var(--vae-text); border-color:var(--vae-stroke); background:var(--vae-fill)}
+  header p .kw.rem{color:var(--mdn-text); border-color:var(--mdn-stroke); background:var(--mdn-fill)}
+  header p .kw.act{color:var(--c-text); border-color:var(--c-stroke); background:var(--c-fill)}
+  header p .kl{font-weight:700; font-size:15px}
   .theme{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:15px; color:var(--muted)}
   .theme select{font:inherit; font-size:15px; padding:6px 10px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink)}
   .stage{flex:1; min-height:0; display:flex; justify-content:center; align-items:center; padding:4px 24px 8px}
@@ -58,6 +64,7 @@
   .lbl{fill:var(--label)}
   .card{fill:var(--card); stroke:var(--cardline)}
   .trackbar{fill:var(--track)}
+  .mut-t{fill:var(--muted)}
   .zbar{fill:var(--vae-stroke)}
   .whl{stroke:var(--label)} .whlf{fill:var(--label)}
   .hbar{fill:var(--mdn-stroke)}
@@ -91,8 +98,8 @@
 <body data-theme="light">
 <header>
   <div>
-    <h1>World Models: The Big Picture</h1>
-    <p>Three parts and one loop: see, remember, act.</p>
+    <h1><span class="h-wm">World Models:</span> The Big Picture</h1>
+    <p>Three parts and one loop: <span class="kw see">see</span> <span class="kl">(V)</span>, <span class="kw rem">remember</span> <span class="kl">(M)</span>, <span class="kw act">act</span> <span class="kl">(C)</span>.</p>
   </div>
   <label class="theme">Theme
     <select id="theme">
@@ -188,23 +195,28 @@
     <text class="lbl" x="468" y="606" font-size="17" font-style="italic">action</text>
     <!-- action panel -->
     <g class="runonly" transform="translate(898,380)">
-      <rect class="card" x="0" y="0" width="96" height="210" rx="10" stroke-width="1.5"/>
-      <text class="c-text" x="48" y="20" text-anchor="middle" font-size="13" font-weight="bold">action a<tspan font-size="10" dy="3">t</tspan></text>
-      <g id="wheel" transform="translate(48,56)">
-        <circle class="whl" r="22" fill="none" stroke-width="5"/>
-        <circle class="whlf" r="5"/>
-        <line class="whl" x1="0" y1="0" x2="0" y2="-20" stroke-width="4"/>
-        <line class="whl" x1="0" y1="0" x2="-19" y2="9" stroke-width="4"/>
-        <line class="whl" x1="0" y1="0" x2="19" y2="9" stroke-width="4"/>
-      </g>
-      <text class="lbl" id="steerTxt" x="48" y="98" text-anchor="middle" font-size="12" font-weight="bold">steer 0.00</text>
-      <text class="lbl" x="10" y="122" font-size="12" font-weight="bold">gas</text>
-      <rect class="trackbar" x="10" y="128" width="76" height="12" rx="6"/>
-      <rect id="gasBar" x="10" y="128" width="40" height="12" rx="6" fill="#0E9F6E"/>
-      <text class="lbl" x="10" y="160" font-size="12" font-weight="bold">brake</text>
-      <rect class="trackbar" x="10" y="166" width="76" height="12" rx="6"/>
-      <rect id="brakeBar" x="10" y="166" width="0" height="12" rx="6" fill="#E11D48"/>
-      <text class="lbl" x="48" y="200" text-anchor="middle" font-size="11" font-style="italic">3 numbers</text>
+      <rect class="card" x="0" y="-6" width="96" height="226" rx="10" stroke-width="1.5"/>
+      <text class="c-text" x="48" y="16" text-anchor="middle" font-size="13" font-weight="bold">action a<tspan font-size="10" dy="3">t</tspan></text>
+      <!-- steer -->
+      <text class="lbl" x="8" y="46" font-size="13" font-weight="bold">steer</text>
+      <text class="lbl" id="steerTxt" x="88" y="46" text-anchor="end" font-size="13" font-weight="bold">0.00</text>
+      <rect class="trackbar" x="8" y="52" width="80" height="11" rx="5.5"/>
+      <rect id="steerBar" x="48" y="52" width="0" height="11" fill="#2f6df0"/>
+      <line x1="48" y1="49" x2="48" y2="66" class="whl" stroke-width="1.5"/>
+      <text class="mut-t" x="8" y="77" font-size="9.5">−1 left</text><text class="mut-t" x="88" y="77" text-anchor="end" font-size="9.5">+1 right</text>
+      <!-- gas -->
+      <text class="lbl" x="8" y="104" font-size="13" font-weight="bold">gas</text>
+      <text class="lbl" id="gasTxt" x="88" y="104" text-anchor="end" font-size="13" font-weight="bold">0.50</text>
+      <rect class="trackbar" x="8" y="110" width="80" height="11" rx="5.5"/>
+      <rect id="gasBar" x="8" y="110" width="40" height="11" rx="5.5" fill="#0E9F6E"/>
+      <text class="mut-t" x="8" y="135" font-size="9.5">0 none</text><text class="mut-t" x="88" y="135" text-anchor="end" font-size="9.5">1 full</text>
+      <!-- brake -->
+      <text class="lbl" x="8" y="162" font-size="13" font-weight="bold">brake</text>
+      <text class="lbl" id="brakeTxt" x="88" y="162" text-anchor="end" font-size="13" font-weight="bold">0.00</text>
+      <rect class="trackbar" x="8" y="168" width="80" height="11" rx="5.5"/>
+      <rect id="brakeBar" x="8" y="168" width="0" height="11" rx="5.5" fill="#E11D48"/>
+      <text class="mut-t" x="8" y="193" font-size="9.5">0 none</text><text class="mut-t" x="88" y="193" text-anchor="end" font-size="9.5">1 full</text>
+      <text class="lbl" x="48" y="210" text-anchor="middle" font-size="11" font-style="italic">3 numbers</text>
     </g>
   </g>
 
@@ -330,10 +342,10 @@
   }
   function newAction(){
     gas=Math.max(0.15,1-Math.abs(steer)*0.85); brake=Math.abs(steer)>0.65?0.55:0;
-    $('wheel').setAttribute('transform','translate(48,56) rotate('+(steer*90).toFixed(1)+')');
-    $('steerTxt').textContent='steer '+(steer>=0?'+':'')+steer.toFixed(2);
-    $('gasBar').setAttribute('width',(76*gas).toFixed(1));
-    $('brakeBar').setAttribute('width',(76*brake).toFixed(1));
+    var sw=Math.abs(steer)*40; $('steerBar').setAttribute('x',(steer>=0?48:48-sw).toFixed(1)); $('steerBar').setAttribute('width',sw.toFixed(1));
+    $('steerTxt').textContent=(steer>=0?'+':'')+steer.toFixed(2);
+    $('gasBar').setAttribute('width',(80*gas).toFixed(1)); $('gasTxt').textContent=gas.toFixed(2);
+    $('brakeBar').setAttribute('width',(80*brake).toFixed(1)); $('brakeTxt').textContent=brake.toFixed(2);
   }
 
   var paths={}; ['envobs','obsvae','vaem','zc','hloop','hc','cenv','cm'].forEach(function(n){ paths[n]=$('w-'+n); });
