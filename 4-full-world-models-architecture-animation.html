@@ -79,13 +79,34 @@
   .dots i.done{background:var(--primary)}
   body.dreaming .dots{visibility:hidden}
   .ghost{border:none !important; background:transparent !important; color:var(--muted) !important; padding:8px 8px !important}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:50}
+  .modal.on{display:flex}
+  .mbox2{background:var(--bg); color:var(--ink); border:3px solid var(--m); border-radius:18px; width:min(1260px,95vw); max-height:94vh; overflow:auto; padding:18px 24px 16px}
+  .mhead{display:flex; align-items:flex-start; gap:16px}
+  .mhead h2{margin:0; font-size:25px; color:var(--m)}
+  .mhead p{margin:4px 0 0; font-size:16px; color:var(--muted)}
+  .mclose{margin-left:auto; font:inherit; font-size:16px; font-weight:700; padding:7px 14px; border-radius:9px; border:1px solid var(--btnline); background:var(--btn); color:var(--ink); cursor:pointer}
+  .mbody{display:flex; gap:22px; margin-top:12px}
+  .zgrid{display:grid; grid-template-columns:repeat(4,104px); gap:7px; align-content:start}
+  .zc{border:2px solid var(--cardline); border-radius:10px; background:var(--card); padding:3px 4px 1px; cursor:pointer; text-align:center; font-size:13px; font-weight:700; color:var(--muted)}
+  .zc:hover{border-color:var(--m)}
+  .zc.sel{border-color:var(--m); background:var(--mfill); color:var(--m)}
+  .zc svg{display:block; width:94px; height:30px}
+  .zdet{flex:1; min-width:0}
+  .zdet h3{margin:0 0 6px; font-size:21px; color:var(--ink)}
+  .btab{border-collapse:collapse; width:100%; font-size:17px; margin-top:8px}
+  .btab th{font-size:15px; color:var(--muted); text-align:left; padding:5px 10px; border-bottom:2px solid var(--cardline)}
+  .btab td{padding:6px 10px; border-bottom:1px solid var(--cardline)}
+  .wbar{display:inline-block; height:12px; border-radius:6px; background:var(--gold); vertical-align:middle; margin-right:8px}
+  .mnote{font-size:15px; color:var(--muted); margin-top:8px}
+  .mfoot{margin-top:12px; padding-top:10px; border-top:2px solid var(--cardline); font-size:17px; font-weight:700}
 </style>
 </head>
 <body data-theme="light">
 <header>
   <div>
-    <h1>CarRacing World Model: Architecture, Step by Step</h1>
-    <p>What each part takes in, what it gives out, and how big each piece is.</p>
+    <h1><span style="color:var(--g)">CarRacing</span> <span style="color:var(--m)">World Model:</span> <span style="color:var(--b)">Architecture</span>, Step by Step</h1>
+    <p>What each part <b style="color:var(--g)">takes in</b>, what it <b style="color:var(--b)">gives out</b>, and <b style="color:var(--p)">how big</b> each piece is.</p>
   </div>
   <label class="theme">Theme
     <select id="theme">
@@ -225,8 +246,11 @@
     <text class="p-t" x="1367" y="396" text-anchor="middle" font-size="15" font-weight="bold">5 log variances</text>
     <text class="r-t" x="1008" y="440" font-size="16" font-weight="bold">+ predicted reward r̂<tspan baseline-shift="sub" font-size="70%">t+1</tspan> [1]</text>
     <text class="lbl" x="1008" y="474" font-size="18" font-weight="bold">Total: 5 × 3 × 32 + 1 = <tspan class="m-t" font-size="22">481</tspan></text>
-    <text class="mut" x="1008" y="502" font-size="13">K = 5 bumps per number is a design choice, not set by the 256 units.</text>
-    <text class="mut" x="1008" y="522" font-size="13">The 32 + reward come back as the next input during a dream.</text>
+    <text class="m-t" x="1008" y="502" font-size="14" font-weight="bold">K = 5 is a design choice. The bumps have no named meaning.</text>
+    <text class="lbl" x="1008" y="526" font-size="14">Each of the 32 numbers gets its own 5 bumps × 3 numbers.</text>
+    <foreignObject x="1296" y="448" width="146" height="40">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl"><button class="draw" id="exBtn" style="background:var(--m);border-color:var(--m);color:#fff;white-space:nowrap">See an example</button></div>
+    </foreignObject>
   </g>
   <!-- ======================= 4. CONTROLLER ======================= -->
   <g class="rv" data-step="10">
@@ -366,6 +390,25 @@
     </g>
   </g>
 </svg>
+</div>
+<div class="modal" id="exModal">
+  <div class="mbox2" role="dialog" aria-label="Example MDN output">
+    <div class="mhead">
+      <div><h2>One timestep of MDN output: 481 numbers</h2>
+      <p>The next z has 32 numbers. Each one gets its own 5 bumps, and each bump is 3 numbers: <b style="color:var(--gold)">weight</b>, <b style="color:var(--b)">mean</b>, <b style="color:var(--p)">std</b>. Click any number.</p></div>
+      <button class="mclose" id="exClose">Close ✕</button>
+    </div>
+    <div class="mbody">
+      <div class="zgrid" id="zGrid"></div>
+      <div class="zdet">
+        <h3 id="zTitle"></h3>
+        <svg id="zCurve" viewBox="0 0 620 230" style="width:100%;max-height:230px"></svg>
+        <table class="btab"><thead><tr><th>bump</th><th>weight (how likely)</th><th>mean (where)</th><th>std (how spread)</th></tr></thead><tbody id="zTab"></tbody></table>
+        <div class="mnote" id="zNote"></div>
+      </div>
+    </div>
+    <div class="mfoot"><span style="color:var(--m)">32 numbers × 5 bumps × 3</span> = 480, <span style="color:var(--r)">+ 1 predicted reward r̂ = +0.8</span> → <span style="color:var(--m)">481</span>. <span style="font-weight:400;color:var(--muted)">Illustrative numbers. The bumps are not named: training places them wherever each number tends to go next.</span></div>
+  </div>
 </div>
 <div class="bar">
   <div class="modes">
@@ -556,6 +599,43 @@
   (function(){ var w=$('tauBtns'); TAUS.forEach(function(r,i){ var b=document.createElement('button'); b.className='kb'; b.textContent=r[0].toFixed(2); b.onclick=function(){ TSEL=i; drawChart(); }; w.appendChild(b); }); })();
   drawChart();
 
+  /* ---------- example popup: 32 numbers x 5 bumps ---------- */
+  var ZM=[]; (function(){ var sd=11; function r(){ sd=(sd*16807)%2147483647; return sd/2147483647; }
+    function g(){ var u=r()||1e-9, v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+    for(var i=0;i<32;i++){ var c=[], tot=0, sharp=0.6+r()*1.8;
+      for(var k=0;k<5;k++){ var w=Math.exp(g()*sharp); tot+=w; c.push({w:w,m:Math.max(-2.4,Math.min(2.4,g()*1.1)),s:Math.exp(-1.2+0.35*g())}); }
+      c.forEach(function(o){ o.w/=tot; }); c.sort(function(a,b){ return a.m-b.m; }); ZM.push(c); } })();
+  function npdf(x,m,s){ return Math.exp(-0.5*((x-m)/s)*((x-m)/s))/(s*Math.sqrt(2*Math.PI)); }
+  function curvePath(c,x0,x1,yb,h,ymax,k){ var d='', n=120;
+    for(var j=0;j<=n;j++){ var v=-3+6*j/n, y=0; c.forEach(function(o,i){ if(k===undefined||k===i) y+=o.w*npdf(v,o.m,o.s); });
+      d+=(j?'L':'M')+(x0+(x1-x0)*j/n).toFixed(1)+','+(yb-Math.min(1,y/ymax)*h).toFixed(1); } return d; }
+  function peak(c){ var mx=0; for(var j=0;j<=120;j++){ var v=-3+6*j/120, y=0; c.forEach(function(o){ y+=o.w*npdf(v,o.m,o.s); }); mx=Math.max(mx,y); } return mx; }
+  var ZSEL=0, zcells=[];
+  (function(){ var gr=$('zGrid'); ZM.forEach(function(c,i){ var d=document.createElement('div'); d.className='zc';
+      var sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox','0 0 94 30');
+      E('path',{d:curvePath(c,2,92,28,24,peak(c)),fill:'none',style:'stroke:var(--m)','stroke-width':2},sv);
+      d.appendChild(sv); d.appendChild(document.createTextNode('number '+(i+1)));
+      d.onclick=function(){ ZSEL=i; zShow(); }; gr.appendChild(d); zcells.push(d); }); })();
+  function zShow(){ var c=ZM[ZSEL]; zcells.forEach(function(d,i){ d.classList.toggle('sel',i===ZSEL); });
+    $('zTitle').innerHTML='Number '+(ZSEL+1)+' of 32 in z<sub>t+1</sub>: its 5 bumps';
+    var g=$('zCurve'); g.innerHTML=''; var X0=30,X1=600,YB=196,H=170, pk=peak(c);
+    E('line',{x1:X0,y1:YB,x2:X1,y2:YB,style:'stroke:var(--muted)','stroke-width':1.5},g);
+    [-3,-2,-1,0,1,2,3].forEach(function(v){ var x=X0+(X1-X0)*(v+3)/6; E('text',{x:x,y:YB+20,'text-anchor':'middle','font-size':14,'class':'mut'},g,(v>0?'+':'')+v); });
+    E('text',{x:X1,y:YB+20,'text-anchor':'end','font-size':13,'class':'mut'},g,'');
+    c.forEach(function(o,k){ E('path',{d:curvePath(c,X0,X1,YB,H,pk,k),fill:'none',style:'stroke:var(--b)','stroke-width':1.6,'stroke-dasharray':'5 4',opacity:0.4+0.6*Math.min(1,o.w*3)},g);
+      var mx=X0+(X1-X0)*(o.m+3)/6, ym=0; c.forEach(function(q){ ym+=q.w*npdf(o.m,q.m,q.s); }); E('text',{x:mx,y:YB-Math.min(1,ym/pk)*H-9,'text-anchor':'middle','font-size':13,'font-weight':'bold','class':'b-t'},g,String(k+1)); });
+    E('path',{d:curvePath(c,X0,X1,YB,H,pk),fill:'none',style:'stroke:var(--m)','stroke-width':3.5},g);
+    var tb=$('zTab'); tb.innerHTML=''; var small=0;
+    c.forEach(function(o,k){ if(o.w<0.055) small++; var tr=document.createElement('tr');
+      tr.innerHTML='<td style="font-weight:700;color:var(--b)">bump '+(k+1)+'</td><td><span class="wbar" style="width:'+Math.round(o.w*150)+'px"></span><b style="color:var(--gold)">'+o.w.toFixed(2)+'</b></td><td style="color:var(--b);font-weight:700">'+(o.m>=0?'+':'')+o.m.toFixed(2)+'</td><td style="color:var(--p);font-weight:700">'+o.s.toFixed(2)+'</td>';
+      tb.appendChild(tr); });
+    $('zNote').textContent=(small? (small===1?'1 of the 5 bumps has a weight of 0.05 or less, so for this number the model barely uses it. ':small+' of the 5 bumps have a weight of 0.05 or less, so for this number the model barely uses them. '):'All 5 bumps matter for this number. ')+'The 5 weights add up to 1. To dream the next value, flip a coin with these weights, then draw near that bump\'s mean.';
+  }
+  function exOpen(){ $('exModal').classList.add('on'); zShow(); }
+  function exClose(){ $('exModal').classList.remove('on'); }
+  $('exBtn').onclick=exOpen; $('exClose').onclick=exClose;
+  $('exModal').onclick=function(e){ if(e.target===this) exClose(); };
+
   /* ---------- steps ---------- */
   var AWAKE=12, DMAX=3;
   var cues=[
@@ -568,7 +648,7 @@
     "An LSTM with 256 hidden units reads that input and keeps a memory of the drive.",
     "The memory is recurrent: h_t comes in, the LSTM folds in this step's z, a, r, and h_t+1 goes out for the next step.",
     "The LSTM's memory goes into an MDN layer: one dense layer that turns 256 numbers into 481.",
-    "Those 481 numbers: 5 bumps (weight, mean, log variance) for each of the 32 numbers of the next z, plus 1 predicted reward. That completes the training phase.",
+    "Those 481 numbers: each of the 32 numbers of the next z gets its own 5 bumps (weight, mean, log variance), plus 1 predicted reward. K = 5 is a design choice: the bumps have no names. Click See an example.",
     "Now the car drives live. The saved tables fade out: they were only for training. The controller reads z_t from the live frame and the memory h_t, picks a_t, and only then the LSTM updates to h_t+1.",
     "The controller's action is sent to the real game.",
     "The loop closes: the game returns a new frame and reward, the trained VAE encodes it on the spot, and the action also goes back into the world model."
@@ -608,6 +688,7 @@
   $('fs').onclick=function(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
   document.addEventListener('keydown',function(e){
     if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
+    if($('exModal').classList.contains('on')){ if(e.key==='Escape') exClose(); return; }
     if(e.key==='1') setMode('awake'); else if(e.key==='2') setMode('dream');
     else if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
     else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); back(); }
