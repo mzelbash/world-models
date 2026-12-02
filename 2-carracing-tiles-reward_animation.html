@@ -51,12 +51,21 @@
   .row{display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; margin:3px 0; font-size:15.5px}
   .row .v{font-weight:800; font-variant-numeric:tabular-nums}
   .row.plain{background:#F7F9FC}
+
+  .card.rules{background:#F7F9FC; border-style:dashed}
+  .card h3 .tag{font-size:11px; letter-spacing:.5px; padding:2px 8px; border-radius:999px; background:#E5EAF2; color:var(--muted); vertical-align:2px; margin-left:6px}
+  .card h3 .tag.live{background:var(--navy); color:#fff}
+  .rl{display:flex; align-items:baseline; gap:10px; font-size:15px; padding:2px 0}
+  .rl b{flex:0 0 58px; text-align:right; font-variant-numeric:tabular-nums}
+  .rl b.g{color:#0F766E} .rl b.r{color:var(--red)} .rl b.b{color:var(--blue)}
+  .card.live{border:2.5px solid var(--navy); box-shadow:0 4px 14px rgba(0,33,71,.10)}
+  .row .sec{font-weight:600; color:var(--muted); font-size:13.5px}
   .gap{height:10px}
   .lg{display:flex; align-items:center; gap:10px; padding:4px 0; font-size:15px; line-height:1.3}
   .lg .sw{flex:0 0 28px; height:16px; border-radius:5px; display:inline-block}
   .lg .sw.line{background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 10px); border:2px solid #8d8d8d; height:12px}
   .lg .sw.txt{height:auto; font-style:normal; font-weight:800; font-size:14px; text-align:center}
-  @media (max-height:800px){ .gap{height:5px} .lg{padding:2px 0; font-size:14px} }
+  @media (max-height:800px){ .gap{height:5px} .lg{padding:1px 0; font-size:13px} .lg .sw{height:13px} .rl{font-size:14px; padding:0} .card h3{margin-bottom:4px} .side{gap:8px} .card.live .row{margin:2px 0} }
   .modal{position:fixed; inset:0; background:rgba(0,20,45,.55); display:none; z-index:50; align-items:center; justify-content:center}
   .modal.show{display:flex}
   .sheet{background:#fff; border-radius:18px; width:min(1150px,94vw); height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.35); overflow:hidden}
@@ -186,16 +195,17 @@
   </div>
 
   <div class="side">
-    <div class="card">
-      <h3>Reward meter</h3>
-      <div class="row plain"><span>Timestep t</span><span class="v" id="s-t">0</span></div>
-      <div class="tnote">1 timestep = 1 frame = 0.02 s of game time (50 frames per second). Game time so far: <b id="s-sec">0.00 s</b></div>
-      <div class="gap"></div>
+    <div class="card rules">
+      <h3>The rules <span class="tag">fixed</span></h3>
+      <div class="rl"><b class="g">+<span id="s-per">25.0</span></b><span>per new tile (1000 / <span id="s-n">40</span>)</span></div>
+      <div class="rl"><b class="r">−0.1</b><span>per timestep</span></div>
+      <div class="rl"><b class="b">0.02 s</b><span>of game time per timestep</span></div>
+    </div>
+    <div class="card live">
+      <h3>This drive <span class="tag live">live</span></h3>
+      <div class="row plain"><span>Timestep t</span><span class="v"><span id="s-t">0</span> <span class="sec">(<span id="s-sec">0.00 s</span>)</span></span></div>
       <div class="row plain"><span>Tiles discovered</span><span class="v" id="s-tiles">0 / 40</span></div>
       <div class="bar"><i id="s-bar"></i></div>
-      <div class="gap"></div>
-      <div class="row info"><span>Each new tile pays (1000/N)</span><span class="v" id="s-per">+25.0</span></div>
-      <div class="gap"></div>
       <div class="row earn"><span>Earned from tiles</span><span class="v" id="s-disc">+0.0</span></div>
       <div class="row cost"><span>Clock (-0.1 &times; t)</span><span class="v" id="s-pen">0.0</span></div>
       <div class="net"><span>Net reward</span><span class="v pos" id="s-net">0.0</span></div>
@@ -354,7 +364,8 @@ function stats(){
   document.getElementById('s-sec').textContent=(t*0.02).toFixed(2)+' s';
   document.getElementById('s-tiles').textContent=discovered.size+' / '+N;
   document.getElementById('s-bar').style.width=(discovered.size/N*100)+'%';
-  document.getElementById('s-per').textContent='+'+per.toFixed(1);
+  document.getElementById('s-per').textContent=per.toFixed(1);
+  document.getElementById('s-n').textContent=N;
   document.getElementById('s-disc').textContent='+'+disc.toFixed(1);
   document.getElementById('s-pen').textContent=pen.toFixed(1);
   const netEl=document.getElementById('s-net');
@@ -366,7 +377,7 @@ function stats(){
 function stateCard(found){
   const idx=((Math.floor(s/total*N))%N+N)%N;
   document.getElementById('sc-title').textContent='STATE AT t = '+t;
-  document.getElementById('sc-tile').textContent=(idx+1)+' of '+N;
+  document.getElementById('sc-tile').textContent= t===0 ? 'start line' : (idx+1)+' of '+N;
   document.getElementById('sc-vis').textContent=discovered.size;
   if(t===0){ document.getElementById('sc-step').textContent='start'; document.getElementById('sc-rew').textContent=''; return; }
   document.getElementById('sc-step').textContent='last step: '+(dir>0?'forward':'reverse')+' \u2192 new state';
@@ -416,9 +427,9 @@ function showData(){
   if(log.length<=1){ html='<tr><td colspan="6" style="padding:24px;font-size:17px;color:var(--muted)">No data yet. Press Play or Step first, then come back.</td></tr>'; }
   if(log.length>1) log.forEach(e=>{
     const gain=e.r>0, cls=e.done?'end':(gain?'gain':'');
-    if(e.start){ html+='<tr class="gain"><td><b>0</b></td><td>'+frameSVG(e)+'</td><td>start (no action yet)</td>'+
-      '<td class="r pos">+'+e.r.toFixed(1)+' <span style="font-weight:600;color:var(--muted)">(the car starts on tile 1, no clock yet)</span></td>'+
-      '<td>+'+e.cum.toFixed(1)+'</td><td>no</td></tr>'; return; }
+    if(e.start){ html+='<tr><td><b>0</b></td><td>'+frameSVG(e)+'</td><td>start (no action yet)</td>'+
+      '<td class="r">0.0 <span style="font-weight:600;color:var(--muted)">(on the start line: no tile yet, no clock yet)</span></td>'+
+      '<td>0.0</td><td>no</td></tr>'; return; }
     html+='<tr class="'+cls+'"><td><b>'+e.t+'</b></td><td>'+frameSVG(e)+'</td><td><span class="av">'+fmtA(e.act)+'</span><br><span class="aw">'+(e.a==='reverse'?'reverse (rolling back)':actWords(e.act))+'</span></td>'+
       '<td class="r '+(gain?'pos':'neg')+'">'+(e.r>=0?'+':'')+e.r.toFixed(1)+(gain?' <span style="font-weight:600;color:var(--muted)">(new tile +'+perTile().toFixed(1)+', clock −0.1)</span>':'')+'</td>'+
       '<td>'+(e.cum>=0?'+':'')+e.cum.toFixed(1)+'</td><td>'+(e.done?'yes: lap complete':'no')+'</td></tr>';
@@ -428,7 +439,7 @@ function showData(){
   document.getElementById('sumbar').innerHTML=
     '<span>start (t = 0) + '+(log.length-1)+' timesteps</span>'+
     '<span style="color:#0F766E">'+gains+' rows paid a new tile</span>'+
-    '<span style="color:var(--red)">'+(log.length-gains)+' rows paid only the clock</span>'+
+    '<span style="color:var(--red)">'+(log.length-1-gains)+' rows paid only the clock</span>'+
     (last?'<span style="color:var(--navy)">sum of the reward column = '+last.cum.toFixed(1)+'</span>':'')+
     '<span style="color:var(--muted);font-weight:600">steer −1 (left) to +1 (right) · gas 0 to 1 · brake 0 to 1 · real frames are 96×96</span>';
   document.getElementById('modal').classList.add('show');
@@ -443,10 +454,9 @@ function banner(msg){ const b=document.getElementById('banner'); if(msg){ b.text
 function reset(){
   pause(); t=0; s=0; discovered=new Set(); banner(''); log=[]; document.getElementById('showdata').classList.remove('ready');
   tileEls.forEach(el=>el.classList.remove('done'));
-  discover(0);
   place(); stats(); stateCard(false);
   { const p=road.getPointAtLength(s), pa=road.getPointAtLength((s+2)%total);
-    log=[{t:0,x:p.x,y:p.y,deg:Math.atan2(pa.y-p.y,pa.x-p.x)*180/Math.PI,a:'start',r:perTile(),cum:perTile(),done:false,start:true}]; }
+    log=[{t:0,x:p.x,y:p.y,deg:Math.atan2(pa.y-p.y,pa.x-p.x)*180/Math.PI,a:'start',r:0,cum:0,done:false,start:true}]; }
 }
 
 function play(){
