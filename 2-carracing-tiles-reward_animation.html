@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CarRacing reward: the invisible tiles</title>
+<title>CarRacing reward</title>
 <style>
   :root{
     --ink:#1f2937; --muted:#5b6575; --bg:#F3F6FB; --line:#D9E1EC;
@@ -51,6 +51,37 @@
   .row{display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; margin:3px 0; font-size:15.5px}
   .row .v{font-weight:800; font-variant-numeric:tabular-nums}
   .row.plain{background:#F7F9FC}
+  .gap{height:10px}
+  .lg{display:flex; align-items:center; gap:10px; padding:4px 0; font-size:15px; line-height:1.3}
+  .lg .sw{flex:0 0 28px; height:16px; border-radius:5px; display:inline-block}
+  .lg .sw.line{background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 10px); border:2px solid #8d8d8d; height:12px}
+  .lg .sw.txt{height:auto; font-style:normal; font-weight:800; font-size:14px; text-align:center}
+  @media (max-height:800px){ .gap{height:5px} .lg{padding:2px 0; font-size:14px} }
+  .modal{position:fixed; inset:0; background:rgba(0,20,45,.55); display:none; z-index:50; align-items:center; justify-content:center}
+  .modal.show{display:flex}
+  .sheet{background:#fff; border-radius:18px; width:min(1150px,94vw); height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.35); overflow:hidden}
+  .sheet .top{padding:16px 22px 10px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:flex-start}
+  .sheet h2{margin:0; font-size:23px; color:var(--navy)}
+  .sheet .top p{margin:4px 0 0; font-size:15px; color:var(--muted)}
+  .sheet .top button{margin-left:auto}
+  .sumbar{display:flex; gap:10px; padding:10px 22px; flex-wrap:wrap; border-bottom:1px solid var(--line); background:#F7F9FC}
+  .sumbar span{font-size:15px; font-weight:700; padding:6px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--line)}
+  .tblwrap{flex:1; overflow:auto; padding:0 22px 16px}
+  table.data{border-collapse:separate; border-spacing:0; width:100%; font-size:15.5px}
+  table.data th{position:sticky; top:0; background:#fff; z-index:2; text-align:left; padding:10px 10px; font-size:13.5px; color:var(--navy); border-bottom:2px solid var(--line)}
+  table.data td{padding:4px 10px; border-bottom:1px solid #EEF2F7; vertical-align:middle; font-variant-numeric:tabular-nums}
+  table.data tr.gain td{background:var(--teal-bg)}
+  table.data tr.end td{background:var(--gold-bg); font-weight:800}
+  table.data td.r.pos{color:#0F766E; font-weight:800} table.data td.r.neg{color:var(--red); font-weight:700}
+  table.data .av{font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; color:var(--navy); font-size:15px}
+  table.data .aw{font-size:13px; color:var(--muted)}
+  table.data svg{display:block; border-radius:6px; border:1.5px solid #cfd8e6}
+  button.data{background:var(--gold-bg); border-color:var(--gold); color:#8A5A00; font-weight:800}
+  @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  button.data.ready{animation:nudge 1s ease-in-out 3}
+
+  .tnote{font-size:12.5px; color:var(--muted); padding:1px 10px 3px; line-height:1.35}
+  .tnote b{color:var(--navy)}
   .row.earn{background:var(--teal-bg)} .row.earn .v{color:#0F766E}
   .row.cost{background:var(--red-bg)} .row.cost .v{color:var(--red)}
   .row.info{background:var(--blue-bg)} .row.info .v{color:var(--blue)}
@@ -118,10 +149,10 @@
 </head>
 <body>
 <header>
-  <h1>CarRacing reward: the invisible tiles</h1>
+  <h1>CarRacing reward</h1>
   <div class="chips">
     <span class="chip g">+1000/N for each new tile</span>
-    <span class="chip r">-0.1 every timestep</span>
+    <span class="chip r">-0.1 every timestep (one frame)</span>
     <span class="chip y">1000 in total, whatever N is</span>
   </div>
   <button id="fs" style="margin-left:auto">Full screen</button>
@@ -158,27 +189,50 @@
     <div class="card">
       <h3>Reward meter</h3>
       <div class="row plain"><span>Timestep t</span><span class="v" id="s-t">0</span></div>
+      <div class="tnote">1 timestep = 1 frame = 0.02 s of game time (50 frames per second). Game time so far: <b id="s-sec">0.00 s</b></div>
+      <div class="gap"></div>
       <div class="row plain"><span>Tiles discovered</span><span class="v" id="s-tiles">0 / 40</span></div>
       <div class="bar"><i id="s-bar"></i></div>
+      <div class="gap"></div>
       <div class="row info"><span>Each new tile pays (1000/N)</span><span class="v" id="s-per">+25.0</span></div>
+      <div class="gap"></div>
       <div class="row earn"><span>Earned from tiles</span><span class="v" id="s-disc">+0.0</span></div>
       <div class="row cost"><span>Clock (-0.1 &times; t)</span><span class="v" id="s-pen">0.0</span></div>
       <div class="net"><span>Net reward</span><span class="v pos" id="s-net">0.0</span></div>
       <div class="formula" id="s-formula">net = earned - 0.1 &times; t</div>
     </div>
     <div class="card">
-      <h3>Try this</h3>
-      <ol class="try">
-        <li style="--c:var(--navy)">Press <b>Play</b>. Where does the reward come from?</li>
-        <li style="--c:#0F766E">Tick <b>Reveal tiles</b>. New tiles turn teal: +1000/N.</li>
-        <li style="--c:var(--navy)">Tick <b>Show state</b>, press <b>Step</b>. Each timestep, a new state.</li>
-        <li style="--c:var(--red)">Press <b>Reverse</b>. Old road pays nothing.</li>
-        <li style="--c:var(--blue)">Move <b>Car speed</b>. Fewer timesteps, more points.</li>
-        <li style="--c:var(--purple)">Move <b>Tiles N</b>. The total stays 1000.</li>
-      </ol>
+      <h3>Legend</h3>
+      <div class="lg"><i class="sw" style="background:#8d8d8d"></i><span><b>Grey road</b>: tiles not visited yet</span></div>
+      <div class="lg"><i class="sw" style="background:var(--teal)"></i><span><b style="color:#0F766E">Teal</b>: tiles already visited (with Reveal tiles)</span></div>
+      <div class="lg"><i class="sw line"></i><span><b>White dashes</b>: the start line</span></div>
+      <div class="lg"><i class="sw" style="background:#C0392B;border-radius:4px;width:14px;margin:0 7px"></i><span><b style="color:#C0392B">Red car</b>: the agent</span></div>
+      <div class="lg"><i class="sw txt" style="color:#E0A020">+25</i><span><b style="color:#8A5A00">Gold number</b>: a new tile just paid</span></div>
+      <div class="lg"><i class="sw txt" style="color:var(--red)">−0.1</i><span><b style="color:var(--red)">Clock</b>: charged every timestep</span></div>
+      <div class="lg"><i class="sw" style="background:var(--green,#5FAE63)"></i><span><b>Grass</b>: no reward, only the clock</span></div>
     </div>
   </div>
+  </div>
 </main>
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="top">
+      <div>
+        <h2>The data from this drive: one row per timestep</h2>
+        <p>This is what gets recorded while the car drives: what it saw, what it did, and the reward it got. A world model learns from tables like this.</p>
+      </div>
+      <button id="closedata">Close ✕</button>
+    </div>
+    <div class="sumbar" id="sumbar"></div>
+    <div class="tblwrap">
+      <table class="data">
+        <thead><tr><th>t</th><th>Frame: what the agent sees</th><th>Action a<sub>t</sub> = [steer, gas, brake]</th><th>Reward r<sub>t</sub></th><th>Total so far</th><th>Done?</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 
 <div class="controls">
   <div class="grp drive">
@@ -187,6 +241,7 @@
     <button id="step">Step</button>
     <button class="dir" id="dir">Forward</button>
     <button id="reset">Reset</button>
+    <button class="data" id="showdata">Show the data</button>
   </div>
   <div class="grp show">
     <span class="lbl">Show</span>
@@ -230,7 +285,7 @@ carG.innerHTML = '<rect x="-13" y="-8" width="26" height="16" rx="3" fill="#c039
 // ---- state ----
 const SPT=[8,6,4,3,2];
 let N=40, STEPS_PER_TILE=3, ds=total/(N*STEPS_PER_TILE);
-let t=0, s=0, dir=1, discovered=new Set(), tileEls=[], timer=null, speed=6;
+let t=0, s=0, dir=1, discovered=new Set(), tileEls=[], timer=null, speed=6, log=[];
 
 function setCarSpeed(v){
   STEPS_PER_TILE=SPT[v-1]; ds=total/(N*STEPS_PER_TILE);
@@ -296,6 +351,7 @@ function stats(){
   const pen=-0.1*t;
   const net=disc+pen;
   document.getElementById('s-t').textContent=t;
+  document.getElementById('s-sec').textContent=(t*0.02).toFixed(2)+' s';
   document.getElementById('s-tiles').textContent=discovered.size+' / '+N;
   document.getElementById('s-bar').style.width=(discovered.size/N*100)+'%';
   document.getElementById('s-per').textContent='+'+per.toFixed(1);
@@ -328,16 +384,69 @@ function step(){
   const found=!discovered.has(idx);
   if(found) discover(idx);
   place(); stats(); stateCard(found);
-  if(discovered.size===N){ pause(); banner('Lap complete in '+t+' timesteps. Net reward = 1000 - 0.1 × '+t+' = '+(discovered.size*perTile()-0.1*t).toFixed(1)); }
+  { const p=road.getPointAtLength(s), pa=road.getPointAtLength((s+2)%total);
+    log.push({t:t,x:p.x,y:p.y,deg:Math.atan2(pa.y-p.y,pa.x-p.x)*180/Math.PI,a:dir>0?'forward':'reverse',act:actionAt(s-dir*ds,dir),r:(found?perTile():0)-0.1,cum:discovered.size*perTile()-0.1*t,done:discovered.size===N}); }
+  if(discovered.size===N){ document.getElementById('showdata').classList.remove('ready'); void document.getElementById('showdata').offsetWidth; document.getElementById('showdata').classList.add('ready'); pause(); banner('Lap complete in '+t+' timesteps ('+(t*0.02).toFixed(2)+' s of game time). Net reward = 1000 - 0.1 × '+t+' = '+(discovered.size*perTile()-0.1*t).toFixed(1)); }
 }
+
+
+function actionAt(pos,d){
+  // look ahead along the road and measure how much it turns
+  const L=26, p0=road.getPointAtLength(((pos)%total+total)%total), p1=road.getPointAtLength(((pos+d*L)%total+total)%total), p2=road.getPointAtLength(((pos+2*d*L)%total+total)%total);
+  const h1=Math.atan2(p1.y-p0.y,p1.x-p0.x), h2=Math.atan2(p2.y-p1.y,p2.x-p1.x);
+  let dh=h2-h1; while(dh>Math.PI) dh-=2*Math.PI; while(dh<-Math.PI) dh+=2*Math.PI;
+  let steer=Math.max(-1,Math.min(1,dh*2.6));           // + = right, - = left (screen y points down)
+  const sharp=Math.abs(steer);
+  let gas=Math.max(0.15,Math.min(1,0.95-0.8*sharp)), brake=sharp>0.7?Math.min(0.6,(sharp-0.7)*1.8):0;
+  if(d<0){ gas=0; brake=0; steer=-steer; }
+  return [steer,gas,brake];
+}
+function fmtA(a){ const f=v=>(v>=0?(v===0?'':''):'')+v.toFixed(2); return '['+(a[0]>=0?'+':'')+a[0].toFixed(2)+', '+a[1].toFixed(2)+', '+a[2].toFixed(2)+']'; }
+function actWords(a){ const st=Math.abs(a[0])<0.1?'straight':(a[0]<0?'left':'right'); return st+(a[2]>0?', braking':(a[1]>0.7?', full gas':(a[1]>0.3?', some gas':', easing off'))); }
+function frameSVG(e){
+  const W=132,H=88;
+  return '<svg width="'+W+'" height="'+H+'" viewBox="-105 -110 210 140">'+
+    '<rect x="-120" y="-120" width="240" height="160" fill="#5FAE63"/>'+
+    '<g transform="rotate('+(-e.deg-90).toFixed(1)+')"><g transform="translate('+(-e.x).toFixed(1)+','+(-e.y).toFixed(1)+')"><use href="#road"/></g></g>'+
+    '<rect x="-7" y="-12" width="14" height="24" rx="3" fill="#C0392B" stroke="#fff" stroke-width="2"/></svg>';
+}
+function showData(){
+  pause();
+  const tb=document.getElementById('tbody'); let html='';
+  if(log.length<=1){ html='<tr><td colspan="6" style="padding:24px;font-size:17px;color:var(--muted)">No data yet. Press Play or Step first, then come back.</td></tr>'; }
+  if(log.length>1) log.forEach(e=>{
+    const gain=e.r>0, cls=e.done?'end':(gain?'gain':'');
+    if(e.start){ html+='<tr class="gain"><td><b>0</b></td><td>'+frameSVG(e)+'</td><td>start (no action yet)</td>'+
+      '<td class="r pos">+'+e.r.toFixed(1)+' <span style="font-weight:600;color:var(--muted)">(the car starts on tile 1, no clock yet)</span></td>'+
+      '<td>+'+e.cum.toFixed(1)+'</td><td>no</td></tr>'; return; }
+    html+='<tr class="'+cls+'"><td><b>'+e.t+'</b></td><td>'+frameSVG(e)+'</td><td><span class="av">'+fmtA(e.act)+'</span><br><span class="aw">'+(e.a==='reverse'?'reverse (rolling back)':actWords(e.act))+'</span></td>'+
+      '<td class="r '+(gain?'pos':'neg')+'">'+(e.r>=0?'+':'')+e.r.toFixed(1)+(gain?' <span style="font-weight:600;color:var(--muted)">(new tile +'+perTile().toFixed(1)+', clock −0.1)</span>':'')+'</td>'+
+      '<td>'+(e.cum>=0?'+':'')+e.cum.toFixed(1)+'</td><td>'+(e.done?'yes: lap complete':'no')+'</td></tr>';
+  });
+  tb.innerHTML=html;
+  const gains=log.filter(e=>e.r>0).length, last=log.length?log[log.length-1]:null;
+  document.getElementById('sumbar').innerHTML=
+    '<span>start (t = 0) + '+(log.length-1)+' timesteps</span>'+
+    '<span style="color:#0F766E">'+gains+' rows paid a new tile</span>'+
+    '<span style="color:var(--red)">'+(log.length-gains)+' rows paid only the clock</span>'+
+    (last?'<span style="color:var(--navy)">sum of the reward column = '+last.cum.toFixed(1)+'</span>':'')+
+    '<span style="color:var(--muted);font-weight:600">steer −1 (left) to +1 (right) · gas 0 to 1 · brake 0 to 1 · real frames are 96×96</span>';
+  document.getElementById('modal').classList.add('show');
+}
+document.getElementById('showdata').onclick=showData;
+document.getElementById('closedata').onclick=()=>document.getElementById('modal').classList.remove('show');
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') document.getElementById('modal').classList.remove('show'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('modal').classList.remove('show'); });
 
 function banner(msg){ const b=document.getElementById('banner'); if(msg){ b.textContent=msg; b.classList.add('show'); } else b.classList.remove('show'); }
 
 function reset(){
-  pause(); t=0; s=0; discovered=new Set(); banner('');
+  pause(); t=0; s=0; discovered=new Set(); banner(''); log=[]; document.getElementById('showdata').classList.remove('ready');
   tileEls.forEach(el=>el.classList.remove('done'));
   discover(0);
   place(); stats(); stateCard(false);
+  { const p=road.getPointAtLength(s), pa=road.getPointAtLength((s+2)%total);
+    log=[{t:0,x:p.x,y:p.y,deg:Math.atan2(pa.y-p.y,pa.x-p.x)*180/Math.PI,a:'start',r:perTile(),cum:perTile(),done:false,start:true}]; }
 }
 
 function play(){
@@ -370,6 +479,7 @@ document.getElementById('carspeed').oninput=(e)=>{ setCarSpeed(+e.target.value);
 document.getElementById('nslider').oninput=(e)=>{ N=+e.target.value; rebuild(); };
 document.getElementById('fs').onclick=()=>{ if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();} };
 document.addEventListener('keydown',(e)=>{
+  if(document.getElementById('modal').classList.contains('show')) return;
   if(e.target && e.target.tagName==='INPUT') return;
   if(e.key===' '){ e.preventDefault(); timer?pause():play(); }
   else if(e.key==='ArrowRight'){ e.preventDefault(); pause(); step(); }
