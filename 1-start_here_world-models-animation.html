@@ -66,7 +66,7 @@
 <body data-theme="light">
 <header>
   <div>
-    <h1>World Models: learn the world, then imagine before you act</h1>
+    <h1><span style="color:var(--m)">World Models:</span> learn the world, then imagine before you act</h1>
     <p>A world model predicts what happens next, so an agent can think ahead before it moves.</p>
   </div>
   <label class="theme">Theme
@@ -83,8 +83,10 @@
 
   <!-- step 1: you already have a world model -->
   <g class="rv" data-on="1">
+    <g id="s1end" style="transition:opacity .5s" opacity="0">
     <text class="lbl" x="500" y="44" text-anchor="middle" font-size="26" font-weight="900">You already have a world model</text>
     <foreignObject x="760" y="66" width="220" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="b1">▶ Play again</button></div></foreignObject>
+    </g>
     <g id="s1"></g>
   </g>
 
@@ -182,24 +184,31 @@
     E('line',{x1:60,y1:584,x2:940,y2:584,style:'stroke:var(--muted)','stroke-width':3},g);
     var ball=E('circle',{cx:170,cy:310,r:20,style:'fill:var(--b)'},g);
     var ghost=E('path',{d:'',fill:'none',style:'stroke:var(--m)','stroke-width':3,'stroke-dasharray':'8 7',opacity:0},g);
-    var q=T(g,800,150,'',{'text-anchor':'middle','font-size':24,'font-weight':'bold','class':'lbl'});
+    var q=T(g,800,150,'',{'text-anchor':'middle','font-size':26,'font-weight':'900','class':'lbl'});
+    $('s1end').setAttribute('opacity',0);
     var note=E('g',{opacity:0},g);
     E('rect',{x:690,y:190,width:280,height:150,rx:16,'class':'mbox','stroke-width':3},note);
     T(note,708,226,'In your head, before it happens:',{'font-size':16,'font-weight':'bold','class':'m-t'});
     T(note,708,260,'"It will roll off and land',{'font-size':17,'class':'lbl'});
     T(note,708,288,'right about there."',{'font-size':17,'class':'lbl'});
     T(note,708,322,'dashed = imagined',{'font-size':14,'class':'mut'});
-    var fin=E('g',{opacity:0},g);
+    var fin=E('g',{opacity:0,style:'transition:opacity .5s'},g);
     E('rect',{x:120,y:612,width:760,height:58,rx:16,style:'fill:var(--primary)'},fin);
     T(fin,500,649,'Your brain runs a model of the world. A world model gives an AI the same skill.',{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--primaryink)'});
     function para(u){ var x=540+u*130, y=310+ (u*u)*254; return [x,y]; }
     var gd='M540,310'; for(var i=1;i<=30;i++){ var p=para(i/30); gd+=' L'+p[0].toFixed(1)+','+p[1].toFixed(1); }
     ghost.setAttribute('d',gd);
-    anim(1500,function(u){ ball.setAttribute('cx',170+370*ease(u)); },function(){
-      q.textContent='What happens next?';
-      later(function(){ ghost.setAttribute('opacity',1); note.setAttribute('opacity',1); },700);
-      later(function(){ anim(900,function(u){ var p=para(u); ball.setAttribute('cx',p[0]); ball.setAttribute('cy',p[1]); },function(){
-        q.textContent='Just as you predicted.'; fin.setAttribute('opacity',1); }); },2000);
+    // 1. roll and slow down, stopping right at the edge
+    anim(1800,function(u){ ball.setAttribute('cx',170+370*(1-Math.pow(1-u,3))); },function(){
+      // 2. at the edge: ask
+      q.setAttribute('class','lbl'); q.textContent='What happens next?';
+      // 3. the imagined path appears
+      later(function(){ ghost.setAttribute('opacity',1); note.setAttribute('opacity',1); },1200);
+      // 4. it falls: the answer appears the moment it starts falling
+      later(function(){ q.setAttribute('class','m-t'); q.textContent='Just as you predicted.';
+        anim(900,function(u){ var p=para(u); ball.setAttribute('cx',p[0]); ball.setAttribute('cy',p[1]); },function(){
+          // 5. landed: the takeaway
+          later(function(){ $('s1end').setAttribute('opacity',1); fin.setAttribute('opacity',1); },500); }); },3200);
     });
   }
   $('b1').onclick=function(){ stopAll(); s1(); };
