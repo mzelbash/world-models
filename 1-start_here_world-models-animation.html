@@ -312,7 +312,7 @@
     });
     E('line',{x1:40,y1:292,x2:960,y2:292,style:'stroke:var(--cardline)','stroke-width':2,'stroke-dasharray':'6 6'},g);
     T(g,40,526,'* Predicting the reward is optional. A world model can learn from data with no rewards at all, like the',{'font-size':14,'class':'mut'});
-    T(g,40,546,'  plain supervised task: predict the next state, loss = ‖s_t+1 − ŝ_t+1‖².',{'font-size':14,'class':'mut'});
+    T(g,40,546,'  plain supervised task: predict the next state, loss = ‖s_t+1 − ŝ_t+1‖². Just like you can learn how a ball bounces just by watching it, without anyone',{'font-size':14,'class':'mut'});
     E('rect',{x:40,y:566,width:920,height:94,rx:16,style:'fill:var(--primary)'},g);
     T(g,500,602,'Not competitors. Model-based RL uses both:',{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--primaryink)'});
     T(g,500,638,'predict what will happen with the world model, then decide what to do with RL.',{'text-anchor':'middle','font-size':19,style:'fill:var(--primaryink)'});
@@ -470,7 +470,7 @@
   var TOTAL=6, FIRST=1, starters={1:s1,2:s2,3:s3rl,4:s3,5:s4base,6:s7};
   var cues=[
     "Welcome. Press Next (or the right arrow) to see what a world model is, and why we would want one.",
-    "Watch the ball. When it stops at the edge, ask the class what happens next, then press Predict. Then watch it fall.",
+    "Watch the ball. When it stops at the edge, in your head predict what happens next, then press Predict to see",
     "Definition: given the state now and an action, a world model predicts the next state and the reward.",
     "RL learns what action to take to maximize reward (a Q-network predicts future reward). A world model learns what will happen if an action is taken.",
     "It is learned from experience: many recorded moments of (what it saw, what it did, what came next). Any data that changes over time works.",
