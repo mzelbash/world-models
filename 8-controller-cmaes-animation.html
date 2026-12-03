@@ -68,8 +68,8 @@
 <body data-theme="light">
 <header>
   <div>
-    <h1 id="hTitle">The controller: a tiny driver</h1>
-    <p id="hSub">288 numbers in, 3 actions out, 867 weights. Part 2 shows how CMA-ES finds those weights.</p>
+    <h1 id="hTitle">The <span style="color:var(--r)">controller</span>: a tiny <span style="color:var(--g)">driver</span></h1>
+    <p id="hSub"><b style="color:var(--p)">288 numbers in</b>, <b style="color:var(--r)">3 actions out</b>, <b style="color:var(--gold)">867 weights</b>. Part 2 shows how <b style="color:var(--m)">CMA-ES</b> finds those weights.</p>
   </div>
   <label class="theme">Theme
     <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select>
@@ -111,7 +111,7 @@
     </foreignObject>
     <g id="calc"></g>
   </g>
-  <g class="rv" data-on="4,5">
+  <g class="rv" data-on="3,4,5">
     <g id="outs"></g>
   </g>
   <g class="rv" data-on="5">
@@ -124,25 +124,35 @@
   </g>
 
   <!-- ===== step 6: timing ===== -->
-  <g class="rv" data-on="6">
-    <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">Who goes first? One timestep, in order</text>
+  <g class="rv" data-on="" style="display:none">
+    <text x="500" y="42" text-anchor="middle" font-size="25" font-weight="900"><tspan class="g-t">See</tspan><tspan class="mut"> → </tspan><tspan class="r-t">decide</tspan><tspan class="mut"> → </tspan><tspan class="r-t">act</tspan><tspan class="mut"> → </tspan><tspan class="p-t">remember</tspan></text>
+    <text class="mut" x="500" y="70" text-anchor="middle" font-size="17">What happens in one timestep, between frame t and frame t + 1</text>
+    <foreignObject x="740" y="84" width="250" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="tPlay">▶ Play one timestep</button></div>
+    </foreignObject>
     <g id="timing"></g>
   </g>
 
   <!-- ===== step 7: bridge ===== -->
-  <g class="rv" data-on="7">
+  <g class="rv" data-on="6">
     <text class="lbl" x="500" y="150" text-anchor="middle" font-size="28" font-weight="900">The driver is just 867 numbers.</text>
     <text class="lbl" x="500" y="196" text-anchor="middle" font-size="20">Good numbers: it stays on the road. Bad numbers: it spins into the grass.</text>
     <rect class="rbox" x="170" y="250" width="300" height="190" rx="18" stroke-width="3"/>
     <text class="r-t" x="320" y="296" text-anchor="middle" font-size="22" font-weight="900">The driver</text>
-    <text class="lbl" x="320" y="334" text-anchor="middle" font-size="17">the controller</text>
-    <text class="lbl" x="320" y="364" text-anchor="middle" font-size="17">one forward pass per frame</text>
-    <text class="lbl" x="320" y="394" text-anchor="middle" font-size="17">used while driving</text>
+    <circle cx="200" cy="328" r="5" style="fill:var(--r)"/>
+    <text class="lbl" x="214" y="334" font-size="17">the controller</text>
+    <circle cx="200" cy="358" r="5" style="fill:var(--r)"/>
+    <text class="lbl" x="214" y="364" font-size="17">one forward pass per frame</text>
+    <circle cx="200" cy="388" r="5" style="fill:var(--r)"/>
+    <text class="lbl" x="214" y="394" font-size="17">used while driving</text>
     <rect class="mbox" x="530" y="250" width="300" height="190" rx="18" stroke-width="3"/>
     <text class="m-t" x="680" y="296" text-anchor="middle" font-size="22" font-weight="900">The coach</text>
-    <text class="lbl" x="680" y="334" text-anchor="middle" font-size="17">CMA-ES</text>
-    <text class="lbl" x="680" y="364" text-anchor="middle" font-size="17">picks the 867 numbers</text>
-    <text class="lbl" x="680" y="394" text-anchor="middle" font-size="17">gone once training ends</text>
+    <circle cx="560" cy="328" r="5" style="fill:var(--m)"/>
+    <text class="lbl" x="574" y="334" font-size="17">CMA-ES</text>
+    <circle cx="560" cy="358" r="5" style="fill:var(--m)"/>
+    <text class="lbl" x="574" y="364" font-size="17">picks the 867 numbers</text>
+    <circle cx="560" cy="388" r="5" style="fill:var(--m)"/>
+    <text class="lbl" x="574" y="394" font-size="17">gone once training ends</text>
     <path class="wire" d="M528,345 L474,345" stroke-width="3" marker-end="url(#aw)"/>
     <rect x="170" y="490" width="660" height="56" rx="14" style="fill:var(--primary)"/>
     <text x="500" y="525" text-anchor="middle" font-size="19" font-weight="bold" style="fill:var(--primaryink)">Part 2: how does the coach find good numbers without any gradient?</text>
@@ -150,27 +160,34 @@
 
   <!-- ===================== PART 2: CMA-ES ===================== -->
   <!-- step 8: what the name means -->
-  <g class="rv" data-on="8">
+  <g class="rv" data-on="7">
+    <text class="lbl" x="500" y="42" text-anchor="middle" font-size="24" font-weight="900">Why CMA-ES? There is no gradient through the game</text>
+    <g id="whyG"></g>
+  </g>
+  <g class="rv" data-on="" style="display:none">
     <text class="lbl" x="500" y="42" text-anchor="middle" font-size="24" font-weight="900">What does CMA-ES stand for?</text>
     <g id="nameG"></g>
   </g>
 
   <!-- step 8: one generation -->
-  <g class="rv" data-on="9">
-    <text class="lbl" x="30" y="40" font-size="22" font-weight="900">One generation: try 8 controllers, keep the best</text>
-    <foreignObject x="660" y="14" width="330" height="44">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="genDrive">▶ Let all 8 drive</button></div>
+  <g class="rv" data-on="8">
+    <text class="lbl" x="30" y="34" font-size="22" font-weight="900">One generation: guess, test, keep what works</text>
+    <g id="stChips"></g>
+    <g id="genStory"></g>
+    <rect class="mbox" x="30" y="586" width="940" height="104" rx="14" stroke-width="2.5"/>
+    <g id="stText"></g>
+    <foreignObject x="690" y="612" width="270" height="52">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end;gap:8px"><button class="draw alt" id="stBack" style="color:var(--m);border-color:var(--m)">◀ Back</button><button class="draw" id="stNext">Start ▶</button></div>
     </foreignObject>
-    <g id="genCards"></g>
-    <g id="genNote"></g>
   </g>
 
   <!-- step 9: the search, made visible -->
-  <g class="rv" data-on="10">
-    <text class="lbl" x="30" y="34" font-size="20" font-weight="900">The search, made visible: 867 knobs shrunk to 2</text>
+  <g class="rv" data-on="" style="display:none">
+    <text class="lbl" x="30" y="34" font-size="20" font-weight="900">The smart part: CMA-ES learns how to add the noise</text>
+    <text x="30" y="688" font-size="15"><tspan class="m-t" font-weight="bold">The real run: </tspan><tspan class="lbl">64 controllers per generation × 16 drives each × ~200 generations. No gradient needed: only the scores.</tspan></text>
     <g id="plotBig"></g>
     <rect class="card" x="616" y="52" width="370" height="290" rx="14" style="stroke:var(--m)" stroke-width="2.5"/>
-    <text class="m-t" x="634" y="80" font-size="17" font-weight="bold">Each generation</text>
+    <text class="m-t" x="634" y="80" font-size="17" font-weight="bold">What you see (2 of the 867 weights)</text>
     <g id="phaseList"></g>
     <foreignObject x="616" y="352" width="370" height="48">
       <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl"><button class="draw" id="bigNext">Next generation</button><button class="draw alt" id="bigPlay" style="color:var(--m);border-color:var(--m)">▶ Play</button><button class="draw alt" id="bigReset" style="color:var(--muted);border-color:var(--btnline)">Reset</button></div>
@@ -181,32 +198,38 @@
     <g id="bigChart"></g>
   </g>
 
-  <!-- step 10: race -->
-  <g class="rv" data-on="11">
-    <text class="lbl" x="30" y="34" font-size="20" font-weight="900">What the "CMA" adds: the cloud reshapes itself</text>
-    <foreignObject x="640" y="10" width="350" height="44">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end"><button class="draw" id="racePlay">▶ Race</button><button class="draw alt" id="raceReset" style="color:var(--muted);border-color:var(--btnline)">Reset</button></div>
+  <!-- step 3 of part 2: many generations, fixed vs adaptive noise -->
+  <g class="rv" data-on="9">
+    <text class="lbl" x="30" y="32" font-size="21" font-weight="900">The search area: how big, and what shape?</text>
+    <foreignObject x="600" y="8" width="390" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ctrl" style="justify-content:flex-end;gap:8px"><button class="draw" id="raceStep">Next generation</button><button class="draw alt" id="racePlay" style="color:var(--m);border-color:var(--m)">▶ Play</button><button class="draw alt" id="raceReset" style="color:var(--muted);border-color:var(--btnline)">Reset</button></div>
     </foreignObject>
-    <text class="b-t" x="255" y="72" text-anchor="middle" font-size="17" font-weight="bold">Simple ES: round cloud, fixed size</text>
-    <text class="m-t" x="745" y="72" text-anchor="middle" font-size="17" font-weight="bold">CMA-ES: stretches, then shrinks</text>
+    <text x="30" y="60" font-size="17" class="lbl">In the previous step, at stage <tspan class="m-t" font-weight="bold">2. Vary</tspan>, we added random noise to our guess to make new controllers. The noise decides the search area.</text>
+    <text x="30" y="84" font-size="16" class="lbl">To draw it, we pretend the controller has only <tspan font-weight="bold">2 weights</tspan>, not 867. Each spot is one set of weights. <tspan font-weight="bold" class="g-t">Greener = higher score.</tspan></text>
+    <text class="b-t" x="215" y="112" text-anchor="middle" font-size="20" font-weight="900">Plain ES</text>
+    <text class="b-t" x="215" y="131" text-anchor="middle" font-size="14" font-weight="bold">the search area never changes</text>
+    <text class="m-t" x="585" y="112" text-anchor="middle" font-size="20" font-weight="900">CMA-ES</text>
+    <text class="m-t" x="585" y="131" text-anchor="middle" font-size="14" font-weight="bold">the search area adapts every generation</text>
     <g id="plotA"></g><g id="plotB"></g>
+    <g id="raceAxes"></g>
+    <g id="legendRow"></g>
     <g id="raceRead"></g>
   </g>
 
   <!-- step 11: real scale -->
-  <g class="rv" data-on="12">
+  <g class="rv" data-on="" style="display:none">
     <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">The real thing: how much driving it takes</text>
     <g id="scaleCards"></g>
   </g>
 
   <!-- step 12: why not gradient descent -->
-  <g class="rv" data-on="13">
+  <g class="rv" data-on="" style="display:none">
     <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">Why not just use gradient descent?</text>
     <g id="noGrad"></g>
   </g>
 
   <!-- step 13: after training -->
-  <g class="rv" data-on="14">
+  <g class="rv" data-on="" style="display:none">
     <text class="lbl" x="500" y="44" text-anchor="middle" font-size="24" font-weight="900">After training: the coach leaves, the driver stays</text>
     <g id="recap"></g>
   </g>
@@ -325,35 +348,47 @@
   /* ---------- random controllers ---------- */
   var cand=1;
   function drawRandNote(){ var g=$('randNote'); g.innerHTML='';
-    ['At the start, nobody knows good','weights. CMA-ES draws many','random sets of 867 numbers.','Each set is one controller.'].forEach(function(t,i){ E('text',{x:728,y:486+i*22,'font-size':15,'class':'lbl'},g,t); });
-    E('text',{x:728,y:584,'font-size':16,'font-weight':'bold','class':'m-t'},g,'This is controller #'+cand);
+    [[486,['At the start, they are random.']],[514,['Each random set of 867','numbers is one controller.']],[562,['CMA-ES tries many of them.']]].forEach(function(b){
+      E('circle',{cx:734,cy:b[0]-5,r:4.5,style:'fill:var(--m)'},g);
+      b[1].forEach(function(t,j){ E('text',{x:746,y:b[0]+j*20,'font-size':15,'class':'lbl'},g,t); }); });
+    E('text',{x:728,y:590,'font-size':16,'font-weight':'bold','class':'m-t'},g,'This is controller #'+cand);
   }
   drawRandNote();
   $('randBtn').onclick=function(){ cand++; newWeights(); drawNet(); computed=[true,true,true]; highlight(null); calcBox(null); drawOuts(); drawRandNote(); };
 
   /* ---------- timing ---------- */
+  var tCards=[], tTimer=null;
   (function(){ var g=$('timing');
-    var boxes=[
-      [60,120,'1','The game gives frame t','the VAE turns it into z_t','g'],
-      [530,120,'2','Controller reads z_t and h_t','h_t = memory from the last step','r'],
-      [530,320,'3','Controller outputs a_t','steer, gas, brake → the game','r'],
-      [60,320,'4','MDN-RNN reads z_t, a_t, r_t','and updates its memory: h_t → h_t+1','p']];
-    boxes.forEach(function(b){ var x=b[0], y=b[1];
-      E('rect',{x:x,y:y,width:410,height:130,rx:16,'class':b[5]+'box','stroke-width':3},g);
-      E('circle',{cx:x+36,cy:y+40,r:18,style:'fill:var(--'+b[5]+')'},g); E('text',{x:x+36,y:y+47,'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--bg)'},g,b[2]);
-      TS(g,x+66,y+48,b[3],{'font-size':20,'font-weight':'bold','class':b[5]+'-t'});
-      TS(g,x+66,y+86,b[4],{'font-size':17,'class':'lbl'}); });
-    E('path',{d:'M472,185 L524,185','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
-    E('path',{d:'M735,252 L735,314','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
-    E('path',{d:'M528,385 L476,385','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
-    E('path',{d:'M265,318 L265,256','class':'pwire','stroke-width':3,'stroke-dasharray':'8 6','marker-end':'url(#ap)'},g);
-    E('text',{x:280,y:294,'font-size':15,'font-weight':'bold','class':'p-t'},g,'t → t + 1');
-    E('rect',{x:60,y:490,width:880,height:120,rx:16,'class':'card','stroke-width':2},g);
-    E('text',{x:84,y:526,'font-size':18,'font-weight':'bold','class':'lbl'},g,'Why this order matters');
-    E('text',{x:84,y:558,'font-size':17,'class':'lbl'},g,'The controller can\'t use a memory that already includes the action it hasn\'t chosen yet.');
-    TS(g,84,588,'So it decides with h_t, and only then does the MDN-RNN fold z_t and a_t into h_t+1.',{'font-size':17,'class':'lbl'});
+    var C=[[30,'1','SEE','g',['The game shows frame t.','The VAE squeezes it','into z_t (32 numbers).']],
+           [270,'2','DECIDE','r',['The controller reads','z_t and h_t.','h_t = memory so far.']],
+           [510,'3','ACT','r',['It outputs a_t:','steer, gas, brake.','The car moves.']],
+           [750,'4','REMEMBER','p',['The MDN-RNN reads','z_t, a_t and r_t, and','updates h_t → h_t+1.']]];
+    E('path',{d:'M30,142 L30,132 L972,132 L972,142',fill:'none',style:'stroke:var(--muted)','stroke-width':2},g);
+    E('rect',{x:440,y:120,width:120,height:24,rx:12,style:'fill:var(--bg)'},g);
+    TX(g,500,138,'timestep t',{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'mut'});
+    C.forEach(function(c){ var x=c[0], y=156, cg=E('g',{},g);
+      E('rect',{x:x,y:y,width:222,height:200,rx:16,'class':c[3]+'box','stroke-width':3},cg);
+      E('circle',{cx:x+32,cy:y+36,r:18,style:'fill:var(--'+c[3]+')'},cg); TX(cg,x+32,y+43,c[1],{'text-anchor':'middle','font-size':19,'font-weight':'bold',style:'fill:var(--bg)'});
+      TX(cg,x+62,y+44,c[2],{'font-size':24,'font-weight':'900','class':c[3]+'-t'});
+      c[4].forEach(function(l,i){ TS(cg,x+20,y+98+i*30,l,{'font-size':16,'class':'lbl'}); });
+      tCards.push(cg); });
+    [252,492,732].forEach(function(x){ E('path',{d:'M'+x+',256 L'+(x+12)+',256','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g); });
+    E('path',{d:'M861,358 L861,396 L381,396 L381,364','class':'pwire','stroke-width':3,'stroke-dasharray':'8 6','marker-end':'url(#ap)'},g);
+    E('rect',{x:470,y:384,width:300,height:26,rx:13,style:'fill:var(--bg)'},g);
+    TS(g,620,402,'h_t+1 is the memory for the next DECIDE',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'p-t'});
+    E('rect',{x:30,y:440,width:942,height:200,rx:16,'class':'card','stroke-width':2},g);
+    TX(g,54,478,'Why the controller goes before the memory update',{'font-size':20,'font-weight':'bold','class':'lbl'});
+    var L=[['--r','The controller decides with h_t: everything remembered up to now, plus z_t, what it sees now.'],
+           ['--p','The memory can\'t include a_t yet, because the controller hasn\'t chosen it.'],
+           ['--p','Once a_t is chosen, the MDN-RNN folds z_t, a_t and r_t into h_t+1, ready for frame t + 1.']];
+    L.forEach(function(it,i){ var y=520+i*38; E('circle',{cx:66,cy:y-6,r:12,style:'fill:var('+it[0]+')'},g);
+      TX(g,66,y-1,String(i+1),{'text-anchor':'middle','font-size':13,'font-weight':'bold',style:'fill:var(--bg)'});
+      TS(g,88,y,it[1],{'font-size':17,'class':'lbl'}); });
   })();
-
+  function tStop(){ if(tTimer){ clearInterval(tTimer); tTimer=null; } tCards.forEach(function(c){ c.style.opacity=1; }); $('tPlay').textContent='▶ Play one timestep'; }
+  function tShow(k){ tCards.forEach(function(c,i){ c.style.opacity=(i===k)?1:0.22; }); }
+  $('tPlay').onclick=function(){ if(tTimer){ tStop(); return; } var k=0; this.textContent='❚❚ Stop'; tShow(0);
+    tTimer=setInterval(function(){ k++; if(k>3){ tStop(); return; } tShow(k); },1300); };
 
   /* =================== PART 2 =================== */
   function rng(sd){ var st=sd; return { u:function(){ st=(st*16807)%2147483647; return st/2147483647; },
@@ -366,53 +401,116 @@
   /* ----- step 8: the name ----- */
   (function(){ var g=$('nameG');
     var parts=[['C','ovariance','--b'],['M','atrix','--b'],['A','daptation','--m'],['E','volution','--g'],['S','trategy','--g']];
-    var x=96; parts.forEach(function(p,i){ var t=TX(g,x,108,'',{'font-size':34,'font-weight':'900'}); E('tspan',{style:'fill:var('+p[2]+')'},t,p[0]); E('tspan',{'class':'lbl','font-weight':'normal'},t,p[1]);
-      x+=[200,120,180,160,0][i]; });
-    var boxes=[[40,'Evolution Strategy','--g','Like evolution: make a population of','controllers, keep the fittest, breed the','next population near them. Repeat.','Fitness = the reward from driving.'],
-               [360,'Covariance Matrix','--b','The shape of the search cloud. It','records which weights should move','together, e.g. "steer weight up while','brake weight down" pays off.'],
-               [680,'Adaptation','--m','The cloud\'s shape and size are','learned from the winners every','generation: stretch toward progress,','shrink near the top.']];
-    boxes.forEach(function(b){ E('rect',{x:b[0],y:140,width:290,height:220,rx:16,'class':'card',style:'stroke:var('+b[2]+')','stroke-width':3},g);
-      TX(g,b[0]+20,178,b[1],{'font-size':21,'font-weight':'bold',style:'fill:var('+b[2]+')'});
-      for(var k=3;k<7;k++) TX(g,b[0]+20,214+(k-3)*30,b[k],{'font-size':16,'class':'lbl'}); });
-    E('rect',{x:40,y:384,width:930,height:290,rx:16,'class':'mbox','stroke-width':2.5},g);
-    TX(g,64,420,'CMA-ES does not keep one controller. It keeps a recipe for making them:',{'font-size':19,'font-weight':'bold','class':'m-t'});
-    bullets(g,64,464,40,[['a mean:','867 numbers, its current best guess for the weights',17],['a step size σ:','how far from the mean it looks',17],['a covariance matrix:','which directions it looks in',17]],'--m');
-    TX(g,64,598,'Every generation: sample 20 controllers from the recipe → let them drive → rank the scores → update the recipe.',{'font-size':17,'class':'lbl'});
-    TX(g,64,632,'Generation 1 is basically random. Every generation after that, it learns where to look.',{'font-size':17,'font-weight':'bold','class':'lbl'});
+    var t=TX(g,500,108,'',{'text-anchor':'middle','font-size':34,'font-weight':'900'}); parts.forEach(function(p,i){ if(i) t.appendChild(document.createTextNode(' ')); E('tspan',{style:'fill:var('+p[2]+')'},t,p[0]); E('tspan',{'class':'lbl','font-weight':'normal'},t,p[1]); });
+    var boxes=[[40,'Evolution Strategy','--g','Try many controllers,','keep the best, repeat.'],
+               [360,'Covariance Matrix','--b','The shape of the search:','which weights move together.'],
+               [680,'Adaptation','--m','The shape and size update','every generation.']];
+    boxes.forEach(function(b){ E('rect',{x:b[0],y:150,width:290,height:150,rx:16,'class':'card',style:'stroke:var('+b[2]+')','stroke-width':3},g);
+      TX(g,b[0]+20,192,b[1],{'font-size':22,'font-weight':'bold',style:'fill:var('+b[2]+')'});
+      TX(g,b[0]+20,234,b[3],{'font-size':17,'class':'lbl'}); TX(g,b[0]+20,262,b[4],{'font-size':17,'class':'lbl'}); });
+    E('rect',{x:40,y:336,width:930,height:250,rx:16,'class':'mbox','stroke-width':2.5},g);
+    TX(g,64,376,'It keeps a recipe, not one controller:',{'font-size':21,'font-weight':'bold','class':'m-t'});
+    bullets(g,64,424,44,[['a mean:','the best guess for the 867 weights',18],['a step size σ:','how far to look',18],['a covariance matrix:','which directions to look',18]],'--m');
+    TX(g,64,560,'Each generation: sample → drive → rank → update the recipe.',{'font-size':19,'font-weight':'bold','class':'lbl'});
   })();
 
-  /* ----- step 9: one generation ----- */
-  var GS=[420,760,310,810,150,590,690,240], genTimer=null;
-  function drawGen(progress,ranked){ var g=$('genCards'); g.innerHTML='';
-    var order=GS.map(function(v,i){return i;}).sort(function(a,b){return GS[b]-GS[a];});
-    GS.forEach(function(sc,i){ var col=i%4, row=Math.floor(i/4), x=30+col*240, y=66+row*250;
-      var rank=order.indexOf(i), kept=ranked&&rank<2;
-      E('rect',{x:x,y:y,width:220,height:232,rx:14,'class':'card',style:kept?'stroke:var(--gold)':'','stroke-width':kept?4:2},g);
-      TX(g,x+14,y+26,'controller #'+(i+1),{'font-size':16,'font-weight':'bold','class':'m-t'});
-      TX(g,x+206,y+26,'867 weights',{'text-anchor':'end','font-size':12,'class':'mut'});
-      // mini track
-      var tcx=x+110, tcy=y+104;
-      E('ellipse',{cx:tcx,cy:tcy,rx:78,ry:46,fill:'none',stroke:'#c9ccce','stroke-width':14},g);
-      E('ellipse',{cx:tcx,cy:tcy,rx:78,ry:46,fill:'none',style:'stroke:var(--grass)','stroke-width':1},g);
-      var f=Math.min(1,progress*sc/900), ang=-Math.PI/2+f*2*Math.PI*0.98, off=(sc<350&&progress>0.3)?1.35:1;
-      E('circle',{cx:tcx+78*off*Math.cos(ang),cy:tcy+46*off*Math.sin(ang),r:7,fill:'#c0392b',stroke:'#fff','stroke-width':1.5},g);
-      // score bar
-      E('rect',{x:x+14,y:y+170,width:192,height:16,rx:8,'class':'card'},g);
-      E('rect',{x:x+14,y:y+170,width:192*Math.min(1,progress)*sc/900,height:16,rx:8,style:'fill:var('+(kept?'--gold':'--g')+')'},g);
-      TX(g,x+14,y+214,'score',{'font-size':14,'class':'mut'});
-      TX(g,x+206,y+216,String(Math.round(sc*Math.min(1,progress))),{'text-anchor':'end','font-size':22,'font-weight':'900',style:'fill:var('+(kept?'--gold':'--ink')+')'});
-      if(ranked){ E('rect',{x:x+150,y:y+36,width:58,height:24,rx:12,style:'fill:var('+(kept?'--gold':'--btnline')+')'},g);
-        TX(g,x+179,y+53,'#'+(rank+1),{'text-anchor':'middle','font-size':14,'font-weight':'bold',style:'fill:'+(kept?'#1f2937':'var(--ink)')}); }
+  /* ----- step 8: why ----- */
+  (function(){ var g=$('whyG');
+    E('rect',{x:40,y:90,width:220,height:110,rx:16,'class':'rbox','stroke-width':3},g);
+    TX(g,150,136,'867 weights',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'r-t'}); TX(g,150,164,'the controller',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    E('path',{d:'M262,145 L328,145','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('rect',{x:334,y:80,width:332,height:130,rx:16,style:'fill:var(--ink)'},g);
+    TX(g,500,126,'the game',{'text-anchor':'middle','font-size':22,'font-weight':'bold',style:'fill:var(--bg)'});
+    TX(g,500,156,'physics, track, 1,000 steps',{'text-anchor':'middle','font-size':15,style:'fill:var(--bg)'});
+    TX(g,500,182,'a black box',{'text-anchor':'middle','font-size':15,'font-weight':'bold',style:'fill:var(--gold)'});
+    E('path',{d:'M668,145 L734,145','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+    E('rect',{x:740,y:90,width:220,height:110,rx:16,'class':'gbox','stroke-width':3},g);
+    TX(g,850,136,'total reward',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'g-t'}); TX(g,850,164,'one number, e.g. 760',{'text-anchor':'middle','font-size':15,'class':'lbl'});
+    E('path',{d:'M850,206 L850,250 L150,250 L150,208','class':'rwire','stroke-width':3,'stroke-dasharray':'8 6','marker-end':'url(#ar)'},g);
+    E('rect',{x:420,y:230,width:160,height:40,rx:20,'class':'rbox','stroke-width':2.5},g);
+    TX(g,500,256,'✕ no gradient',{'text-anchor':'middle','font-size':17,'font-weight':'bold','class':'r-t'});
+    TX(g,500,304,'Gradient descent needs to know how the reward changes when each weight moves a little.',{'text-anchor':'middle','font-size':17,'class':'lbl'});
+    TX(g,500,330,'We can\'t backprop through the game, so we have no gradient.',{'text-anchor':'middle','font-size':17,'font-weight':'bold','class':'lbl'});
+    E('rect',{x:40,y:368,width:920,height:290,rx:16,'class':'mbox','stroke-width':2.5},g);
+    var t=TX(g,500,414,'',{'text-anchor':'middle','font-size':26,'font-weight':'900'});
+    [['C','ovariance ','--b'],['M','atrix ','--b'],['A','daptation ','--m'],['E','volution ','--g'],['S','trategy','--g']].forEach(function(p){ E('tspan',{style:'fill:var('+p[2]+')'},t,p[0]); E('tspan',{'class':'lbl','font-weight':'normal'},t,p[1]); });
+    TX(g,500,466,'finds the 867 weights by trial and error:',{'text-anchor':'middle','font-size':20,'font-weight':'bold','class':'m-t'});
+    TX(g,500,520,'guess  →  test  →  keep what works  →  repeat',{'text-anchor':'middle','font-size':30,'font-weight':'900','class':'lbl'});
+    TX(g,500,574,'It doesn\'t measure each weight\'s effect on the reward.',{'text-anchor':'middle','font-size':18,'class':'lbl'});
+    TX(g,500,604,'It changes all 867 weights at once and only looks at the final score.',{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'lbl'});
+  })();
+
+  /* ----- step 9: one generation, as a story ----- */
+  var GS=[420,760,310,810,150,590,690,240], NBW=12, STG=0, gTimer=null, genTimer=null;
+  var MEAN0=[], MEAN, NOISE=[], WK=[], gProg=0;
+  (function(){ var r=rng(41); for(var i=0;i<NBW;i++) MEAN0.push(0.6*r.n()); for(var k=0;k<8;k++){ var n=[]; for(var i=0;i<NBW;i++) n.push(0.55*r.n()); NOISE.push(n); } })();
+  function wReset(){ MEAN=MEAN0.slice(); WK=NOISE.map(function(n){ return n.map(function(v,i){ return Math.max(-1.3,Math.min(1.3,MEAN[i]+v)); }); }); }
+  wReset();
+  var STAGES=[['Guess','Start with a guess: one set of 867 weights, called the mean.','At the very start it is basically random. (12 of the 867 weights are drawn.)'],
+              ['Vary','Make variations: add random noise to the mean, once for each controller.','Here 8 controllers. The real run makes 64 per generation.'],
+              ['Test','Test them: each controller drives, and its score is its reward.','In the real run each one drives 16 tracks and gets the average.'],
+              ['Rank','Rank them by score and keep the best quarter: here the top 2.','The coach never looks inside the game. It only reads the scores.'],
+              ['Move','Move the guess: the new mean is the average of the winners\' weights.','The guess shifts toward weights that drove well.'],
+              ['Repeat','Repeat from the new guess: about 200 generations.','At the end, the final mean is the controller\'s 867 weights.']];
+  function bars(g,x,yb,w,vals,col,sc){ var bw=w/vals.length; E('line',{x1:x,y1:yb,x2:x+w,y2:yb,'class':'tline'},g);
+    vals.forEach(function(v,i){ var h=Math.abs(v)*sc; E('rect',{x:x+i*bw+1,y:v>=0?yb-h:yb,width:bw-2,height:Math.max(1.5,h),rx:1.5,style:'fill:var('+(v>=0?'--pos':'--neg')+')'},g); }); }
+  function drawStory(){ var C=$('stChips'); C.innerHTML='';
+    STAGES.forEach(function(st,i){ var x=30+i*158, on=(i+1===STG), done=(i+1<STG);
+      var chip=E('g',{style:'cursor:pointer'},C); chip.onclick=(function(k){ return function(){ setStage(k); }; })(i+1);
+      E('rect',{x:x,y:50,width:150,height:40,rx:20,style:on?'fill:var(--m);stroke:var(--m)':(done?'fill:var(--mfill);stroke:var(--m)':'fill:var(--card);stroke:var(--cardline)'),'stroke-width':2},chip);
+      TX(chip,x+75,76,(i+1)+'. '+st[0],{'text-anchor':'middle','font-size':17,'font-weight':'bold',style:'fill:'+(on?'#fff':(done?'var(--m)':'var(--muted)'))}); });
+    var g=$('genStory'); g.innerHTML='';
+    var winners=GS.map(function(v,i){return i;}).sort(function(a,b){return GS[b]-GS[a];}).slice(0,2);
+    // mean box
+    var mx=30, my=206, mcol=STG>=5?'--gold':'--m';
+    E('rect',{x:mx,y:my,width:180,height:236,rx:14,'class':'card',style:'stroke:var('+mcol+')','stroke-width':STG===1||STG>=5?4:2.5},g);
+    TX(g,mx+90,my+32,STG>=5?'the new guess':'the guess',{'text-anchor':'middle','font-size':19,'font-weight':'900',style:'fill:var('+mcol+')'});
+    TX(g,mx+90,my+54,'(the mean)',{'text-anchor':'middle','font-size':14,'class':'mut'});
+    bars(g,mx+14,my+130,152,MEAN,'',48);
+    TX(g,mx+90,my+206,'867 weights',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'lbl'});
+    TX(g,mx+90,my+226,'(12 shown)',{'text-anchor':'middle','font-size':13,'class':'mut'});
+    if(STG>=5){ TX(g,mx+90,my+266,'= average of the',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'gold-t'}); TX(g,mx+90,my+286,'2 winners',{'text-anchor':'middle','font-size':15,'font-weight':'bold','class':'gold-t'}); }
+    if(STG>=2){ E('path',{d:'M212,324 L254,324','class':'wire','stroke-width':3,'marker-end':'url(#aw)'},g);
+      TX(g,233,312,'+ noise',{'text-anchor':'middle','font-size':12,'font-weight':'bold','class':'m-t'}); }
+    if(STG===6){ E('path',{d:'M42,446 L42,566 L612,566 L612,556','class':'pwire','stroke-width':2.5,'stroke-dasharray':'7 5',style:'stroke:var(--m)','marker-end':'url(#ap)'},g);
+      E('rect',{x:240,y:554,width:290,height:24,rx:12,style:'fill:var(--bg)'},g);
+      TX(g,385,571,'next generation, from the new guess',{'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'m-t'}); }
+    if(STG<2) { drawText(); return; }
+    GS.forEach(function(sc,k){ var c=k%4, rw=Math.floor(k/4), x=262+c*178, y=104+rw*224;
+      var win=STG>=4 && winners.indexOf(k)>=0, dim=STG>=4 && !win;
+      var cg=E('g',{opacity:dim?0.45:1},g);
+      E('rect',{x:x,y:y,width:170,height:214,rx:12,'class':'card',style:win?'stroke:var(--gold)':'','stroke-width':win?4:2},cg);
+      TX(cg,x+12,y+22,'controller #'+(k+1),{'font-size':14,'font-weight':'bold','class':'m-t'});
+      bars(cg,x+12,y+62,146,WK[k],'',22);
+      TX(cg,x+12,y+100,'mean + noise',{'font-size':11,'class':'mut'});
+      var tcx=x+85, tcy=y+136; E('ellipse',{cx:tcx,cy:tcy,rx:60,ry:22,fill:'none',stroke:'#c9ccce','stroke-width':9},cg);
+      var pr=STG===3?gProg:(STG>3?1:0);
+      if(STG>=3){ var f=Math.min(1,pr*sc/900), ang=-Math.PI/2+f*2*Math.PI*0.98, off=(sc<350&&pr>0.3)?1.4:1;
+        E('circle',{cx:tcx+60*off*Math.cos(ang),cy:tcy+22*off*Math.sin(ang),r:6,fill:'#c0392b',stroke:'#fff','stroke-width':1.5},cg);
+        E('rect',{x:x+12,y:y+170,width:146,height:12,rx:6,'class':'card'},cg);
+        E('rect',{x:x+12,y:y+170,width:146*pr*sc/900,height:12,rx:6,style:'fill:var('+(win?'--gold':'--g')+')'},cg);
+        TX(cg,x+12,y+204,'score',{'font-size':13,'class':'mut'});
+        TX(cg,x+158,y+206,String(Math.round(sc*pr)),{'text-anchor':'end','font-size':20,'font-weight':'900',style:'fill:var('+(win?'--gold':'--ink')+')'}); }
+      if(STG>=4){ var rk=GS.map(function(v,i){return i;}).sort(function(a,b){return GS[b]-GS[a];}).indexOf(k);
+        E('rect',{x:x+116,y:y+8,width:46,height:22,rx:11,style:'fill:var('+(win?'--gold':'--btnline')+')'},cg);
+        TX(cg,x+139,y+24,'#'+(rk+1),{'text-anchor':'middle','font-size':13,'font-weight':'bold',style:'fill:'+(win?'#1f2937':'var(--ink)')}); }
     });
-    var n=$('genNote'); n.innerHTML='';
-    if(ranked){ E('rect',{x:30,y:574,width:940,height:110,rx:14,'class':'mbox','stroke-width':2.5},n);
-      TX(n,50,606,'CMA-ES keeps the best quarter (#4: 810, #2: 760) and draws the next 8 controllers near them.',{'font-size':17,'font-weight':'bold','class':'m-t'});
-      TX(n,50,636,'Each score is a whole drive. In the real setup, each controller drives 16 random tracks and gets the average.',{'font-size':16,'class':'lbl'});
-      TX(n,50,664,'The coach never looks inside the game. It only reads the scores.',{'font-size':16,'class':'lbl'}); }
+    drawText();
   }
-  $('genDrive').onclick=function(){ if(genTimer) clearInterval(genTimer); var p=0;
-    genTimer=setInterval(function(){ p+=0.03; if(p>=1){ p=1; clearInterval(genTimer); genTimer=null; drawGen(1,true); } else drawGen(p,false); },40); };
-  drawGen(0,false);
+  function drawText(){ var t=$('stText'); t.innerHTML='';
+    if(STG===0){ TX(t,54,628,'Press Start to walk through one generation, one stage at a time.',{'font-size':19,'font-weight':'bold','class':'m-t'}); $('stNext').textContent='Start ▶'; $('stBack').style.visibility='hidden'; return; }
+    var st=STAGES[STG-1]; TX(t,54,624,STG+'. '+st[1],{'font-size':18,'font-weight':'bold','class':'m-t'}); TX(t,54,656,st[2],{'font-size':16,'class':'lbl'});
+    $('stNext').textContent=STG<6?'Next stage ▶':'Start over ↺'; $('stBack').disabled=false; $('stBack').style.visibility=STG>0?'visible':'hidden'; }
+  function stStop(){ if(gTimer){ clearInterval(gTimer); gTimer=null; } }
+  function setStage(k,animate){ stStop(); STG=Math.max(0,Math.min(6,k)); wReset();
+    if(STG>=5){ var w=GS.map(function(v,i){return i;}).sort(function(a,b){return GS[b]-GS[a];}).slice(0,2);
+      MEAN=MEAN.map(function(v,i){ return (WK[w[0]][i]+WK[w[1]][i])/2; }); }
+    gProg=1;
+    if(STG===3 && animate){ gProg=0; gTimer=setInterval(function(){ gProg+=0.04; if(gProg>=1){ gProg=1; stStop(); } drawStory(); },40); }
+    drawStory(); }
+  $('stNext').onclick=function(){ if(STG>=6) setStage(0); else setStage(STG+1,true); };
+  $('stBack').onclick=function(){ setStage(STG-1); };
+  drawStory();
 
   /* ----- the landscape + search ----- */
   var PK=[2.6,2.2], ANG=40*Math.PI/180;
@@ -458,6 +556,7 @@
       E('circle',{cx:px(self.m[0]),cy:py(self.m[1]),r:big?7:6,style:'fill:var(--m);stroke:var(--bg)','stroke-width':2},d);
       if(self.onDraw) self.onDraw(); };
     self.reset=function(){ init(); self.draw(); };
+    self.info=function(){ if(!self.prevC) return null; var e0=eig(self.prevC), e1=eig(self.C); return {r:Math.sqrt(e1.l1*e1.l2)/Math.sqrt(e0.l1*e0.l2), el:Math.sqrt(e1.l1/e1.l2), el0:Math.sqrt(e0.l1/e0.l2)}; };
     self.best=function(){ return self.hist.length? self.hist[self.hist.length-1] : score(self.m[0],self.m[1]); };
     init(); return self;
   }
@@ -465,7 +564,7 @@
   /* ----- step 9: big plot ----- */
   var big=Plot('plotBig',58,52,540,'cma',17,true), bigTimer=null;
   (function(){ var g=$('phaseList');
-    bullets(g,632,114,46,[['Sample','20 controllers around the center'],['Score','each one by driving'],['Keep','the best 5 (gold)'],['Move','the center to their average'],['Reshape','the cloud to fit the winners']],'--m'); })();
+    bullets(g,632,114,46,[['Pink dot:','the guess (mean)'],['Dots:','the variations'],['Gold:','the winners'],['Ellipse size:','how much noise (σ)'],['Ellipse tilt:','which direction (covariance)']],'--m'); })();
   function drawBigChart(){ var g=$('bigChart'); g.innerHTML=''; var X0=660,X1=966,Y0=644,Y1=478;
     E('line',{x1:X0,y1:Y0,x2:X1,y2:Y0,'class':'wire'},g); E('line',{x1:X0,y1:Y0,x2:X0,y2:Y1,'class':'wire'},g);
     TX(g,X0-6,Y1+6,'900',{'text-anchor':'end','font-size':11,'class':'mut'}); TX(g,X0-6,Y0,'0',{'text-anchor':'end','font-size':11,'class':'mut'});
@@ -480,19 +579,50 @@
   $('bigReset').onclick=function(){ stopBig(); big.reset(); };
 
   /* ----- step 10: race ----- */
-  var pA=Plot('plotA',30,86,450,'simple',29,false), pB=Plot('plotB',520,86,450,'cma',29,false), raceTimer=null;
+  var pA=Plot('plotA',50,140,330,'simple',29,false), pB=Plot('plotB',420,140,330,'cma',29,false), raceTimer=null;
+  (function(){ var g=$('raceAxes');
+    [[50,'--b'],[420,'--m']].forEach(function(a){ var X0=a[0], Y0=140, S=330;
+      E('text',{x:X0+S/2,y:Y0+S+16,'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'lbl'},g,'weight 1 →');
+      E('text',{x:X0-8,y:Y0+S/2,'text-anchor':'middle','font-size':14,'font-weight':'bold','class':'lbl',transform:'rotate(-90 '+(X0-8)+' '+(Y0+S/2)+')'},g,'weight 2 →'); });
+  })();
+  (function(){ var g=$('legendRow'), x=775, y0=140;
+    E('rect',{x:x,y:y0,width:200,height:330,rx:14,'class':'card','stroke-width':2},g);
+    TX(g,x+16,y0+28,'Legend',{'font-size':17,'font-weight':'900','class':'lbl'});
+    var rows=[[function(cx,cy){ E('circle',{cx:cx,cy:cy,r:7,style:'fill:var(--m);stroke:var(--bg)','stroke-width':2},g); },'our guess','m-t'],
+              [function(cx,cy){ E('circle',{cx:cx,cy:cy,r:6,style:'fill:var(--card);stroke:var(--ink)','stroke-width':1.3},g); },'new controller','lbl'],
+              [function(cx,cy){ E('circle',{cx:cx,cy:cy,r:6,style:'fill:var(--gold);stroke:var(--gold)'},g); },'winner','gold-t'],
+              [function(cx,cy){ E('ellipse',{cx:cx,cy:cy,rx:14,ry:7,style:'fill:var(--m);fill-opacity:.1;stroke:var(--m)','stroke-width':2},g); },'search area','m-t'],
+              [function(cx,cy){ TX(g,cx,cy+6,'★',{'text-anchor':'middle','font-size':18,style:'fill:var(--gold)'}); },'the goal','gold-t']];
+    rows.forEach(function(r,i){ var cy=y0+64+i*34; r[0](x+30,cy); TX(g,x+54,cy+5,r[1],{'font-size':16,'font-weight':'bold','class':r[2]}); });
+    E('line',{x1:x+16,y1:y0+222,x2:x+184,y2:y0+222,'class':'tline'},g);
+    [['new controller =',0],['guess + noise',0],['The goal is drawn so',6],['we can watch.',6],['CMA-ES can\'t see it.',6]].forEach(function(t,i){
+      TX(g,x+16,y0+246+i*18+t[1],t[0],{'font-size':14,'class':'mut'}); });
+  })();
   function raceRead(){ var g=$('raceRead'); g.innerHTML='';
-    TX(g,255,566,'gen '+pA.gen+' · score '+Math.round(pA.best()),{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'b-t'});
-    TX(g,745,566,'gen '+pB.gen+' · score '+Math.round(pB.best()),{'text-anchor':'middle','font-size':18,'font-weight':'bold','class':'m-t'});
-    E('rect',{x:30,y:584,width:940,height:100,rx:14,'class':'card','stroke-width':2},g);
-    TX(g,50,614,'Covariance matrix adaptation: the cloud learns which directions pay off.',{'font-size':17,'font-weight':'bold','class':'lbl'});
-    TX(g,50,642,'Far from the top it stretches along the ridge and takes big strides; near the top it shrinks to fine-tune.',{'font-size':16,'class':'lbl'});
-    TX(g,50,668,'Simple ES keeps the same round cloud, so it crawls. (Simplified CMA-ES, as in Ha\'s visual guide.)',{'font-size':14,'class':'mut'}); }
+    TX(g,215,508,'generation '+pA.gen+' · score '+Math.round(pA.best()),{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'b-t'});
+    TX(g,585,508,'generation '+pB.gen+' · score '+Math.round(pB.best()),{'text-anchor':'middle','font-size':16,'font-weight':'bold','class':'m-t'});
+    function pill(cx,P,farTxt,nearTxt,fc){ var near=score(P.m[0],P.m[1])>=650;
+      E('rect',{x:cx-135,y:148,width:270,height:28,rx:14,style:'fill:var('+(near?'--g':fc)+')'},g);
+      TX(g,cx,167,near?nearTxt:farTxt,{'text-anchor':'middle','font-size':15,'font-weight':'bold',style:'fill:var(--bg)'}); }
+    pill(215,pA,'Far from the goal: same small area','Near the goal: same small area','--b');
+    pill(585,pB,'Far from the goal: searching wider','Near the goal: searching closer','--m');
+    E('rect',{x:30,y:522,width:940,height:176,rx:14,'class':'mbox','stroke-width':2.5},g);
+    TX(g,50,547,'How CMA-ES changes its search area:',{'font-size':18,'font-weight':'bold','class':'m-t'});
+    bullets(g,50,575,25,[['Still far from the goal:','it makes the search area bigger, so it takes bigger steps.',16],
+      ['Close to the goal:','it makes the search area smaller, to fine-tune.',16],
+      ['Good results lie along a line:','it stretches the search area along that line.',16]],'--m');
+    var t0=TX(g,50,651,'',{'font-size':15,'class':'lbl'}); E('tspan',{'font-weight':'bold','class':'b-t'},t0,'Plain ES ');
+    t0.appendChild(document.createTextNode('never changes its search area, so it moves in small steps the whole way.'));
+    var t=TX(g,50,671,'',{'font-size':13.5,'class':'lbl'}); E('tspan',{'font-weight':'bold'},t,'The real cost: ');
+    t.appendChild(document.createTextNode('every generation, 64 controllers each drive 16 complete episodes on new random tracks, for ~200 generations'));
+    var t2=TX(g,50,688,'',{'font-size':13.5,'class':'lbl'}); t2.appendChild(document.createTextNode('= 64 × 16 × 200 ≈ 205,000 drives. '));
+    E('tspan',{'font-weight':'bold','class':'m-t'},t2,'That cost is why we need CMA-ES: plain ES would need far more.'); }
   pA.onDraw=raceRead; pB.onDraw=raceRead; pA.reset(); pB.reset();
-  function stopRace(){ if(raceTimer){ clearInterval(raceTimer); raceTimer=null; $('racePlay').textContent='▶ Race'; } }
+  function stopRace(){ if(raceTimer){ clearInterval(raceTimer); raceTimer=null; $('racePlay').textContent='▶ Play'; } }
   $('racePlay').onclick=function(){ if(raceTimer){ stopRace(); return; } this.textContent='❚❚ Pause';
-    raceTimer=setInterval(function(){ if(pB.gen>=20){ stopRace(); return; } pA.step(); pB.step(); },800); };
+    raceTimer=setInterval(function(){ if(pB.gen>=20){ stopRace(); return; } pA.step(); pB.step(); },1500); };
   $('raceReset').onclick=function(){ stopRace(); pA.reset(); pB.reset(); };
+  $('raceStep').onclick=function(){ stopRace(); if(pB.gen<20){ pA.step(); pB.step(); } };
 
   /* ----- step 11: scale ----- */
   (function(){ var g=$('scaleCards');
@@ -552,23 +682,18 @@
   })();
 
   /* ---------- steps ---------- */
-  var P1=7, TOTAL=14;
+  var P1=6, TOTAL=9;
   var cues=[
     "Press Next (or the right arrow). Part 1 is the driver: what the controller is and how it turns 288 numbers into 3 actions.",
     "Input layer: 288 neurons. 32 hold z (what the car sees now) and 256 hold h (what the MDN-RNN remembers). Only a few are drawn.",
     "Output layer: 3 neurons, steer, gas, brake. Every line is a weight; every input connects to every output. 288 × 3 + 3 biases = 867.",
-    "Press Compute the action: each output neuron multiplies every input by its line's weight, adds them up with its bias, then squashes the sum into range. Steer, then gas, then brake.",
+    "Press Compute the action: each output neuron multiplies every input by its line's weight, adds them up with its bias, then squashes the sum into range. Steer, then gas, then brake. The action appears when all three are done.",
     "In the real network all three neurons compute at once. Together they are the action a<sub>t</sub> = [steer, gas, brake]. One forward pass per frame.",
     "Where do the weights come from? They start random. Press Draw a random controller: same inputs, new weights, a different driver. CMA-ES tests many of these.",
-    "The order inside one timestep: the controller acts with h<sub>t</sub> first, then the MDN-RNN updates its memory to h<sub>t+1</sub>.",
     "The driver is just 867 numbers. Part 2: how CMA-ES, the coach, finds good ones.",
-    "Part 2. CMA-ES = Covariance Matrix Adaptation Evolution Strategy. It keeps a recipe (mean, step size, covariance) and samples controllers from it.",
-    "One generation: 8 random controllers each drive and get a score. Press Let all 8 drive. CMA-ES keeps the best quarter.",
-    "The same idea on a map. Shrink the 867 knobs to 2 so we can see them: greener means a higher score. Press Next generation and watch the cloud move.",
-    "Race: simple ES keeps a round cloud of fixed size; CMA-ES reshapes its cloud along the ridge, then shrinks it near the top. Press Race.",
-    "The real scale: 867 knobs, 64 controllers per generation, 16 drives each, about 200 generations. That is why the controller is tiny and the dream helps.",
-    "Why not backprop? No gradient comes back through the game. CMA-ES only needs one score per controller.",
-    "After training, the best weights are kept. The coach leaves, and the driver runs one forward pass per frame."
+    "Part 2. Why CMA-ES: gradient descent needs a gradient, but the reward comes out of the game, a black box. CMA-ES finds the 867 weights by trial and error instead.",
+    "One generation. Press Start, then Next stage: guess, vary, test, rank, move, repeat. Watch the weights of the guess turn into variations, then into the new guess.",
+    ""
   ];
   var step=0, groups=Array.prototype.slice.call(document.querySelectorAll('.rv'));
   var dotsWrap=$('dots'), dots=[]; for(var d=0;d<TOTAL;d++){ if(d===P1){ var sp=document.createElement('i'); sp.style.cssText='width:14px;background:none'; dotsWrap.appendChild(sp); } var di=document.createElement('i'); dotsWrap.appendChild(di); dots.push(di); }
@@ -576,9 +701,9 @@
     groups.forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-on').split(',').indexOf(String(step))>=0); });
     dots.forEach(function(dd,i){ dd.classList.toggle('done',i<step); });
     $('count').textContent= step===0?'Ready':(step<=P1?'Part 1: the controller · step '+step+' of '+P1:'Part 2: CMA-ES · step '+(step-P1)+' of '+(TOTAL-P1));
-    var p2=step>P1; $('hTitle').textContent=p2?'CMA-ES: the coach':'The controller: a tiny driver';
-    $('hSub').textContent=p2?'Covariance Matrix Adaptation Evolution Strategy: try many controllers, keep the best, reshape the search.':'288 numbers in, 3 actions out, 867 weights. Part 2 shows how CMA-ES finds those weights.';
-    stopBig(); stopRace(); if(genTimer){ clearInterval(genTimer); genTimer=null; }
+    var p2=step>P1; $('hTitle').innerHTML=p2?'<span style="color:var(--m)">CMA-ES</span>: the <span style="color:var(--m)">coach</span> that finds the <span style="color:var(--g)">driver</span>':'The <span style="color:var(--r)">controller</span>: a tiny <span style="color:var(--g)">driver</span>';
+    $('hSub').innerHTML=p2?'<b style="color:var(--b)">Covariance Matrix</b> <b style="color:var(--m)">Adaptation</b> <b style="color:var(--g)">Evolution Strategy</b>: try many controllers, keep the best, reshape the search.':'<b style="color:var(--p)">288 numbers in</b>, <b style="color:var(--r)">3 actions out</b>, <b style="color:var(--gold)">867 weights</b>. Part 2 shows how <b style="color:var(--m)">CMA-ES</b> finds those weights.';
+    stopBig(); stopRace(); tStop(); stStop(); if(step!==8){ STG=0; wReset(); drawStory(); }
     $('cue').innerHTML=cues[step]; $('back').disabled=(step===0); $('next').disabled=(step===TOTAL);
     if(fwdTimer){ clearInterval(fwdTimer); fwdTimer=null; }
     if(step<=3){ computed=[false,false,false]; highlight(null); calcBox(null); drawOuts(); }
