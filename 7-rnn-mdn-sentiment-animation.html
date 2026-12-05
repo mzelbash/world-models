@@ -772,7 +772,7 @@
     "Any network can become an MDN: keep the body, with K = 2 the last layer gives 6 numbers: a weight, a mean and a std for each bump. Train with -log p(y).",
     "In the world model, the RNN's input x is z (the frame squeezed to 32 numbers by the VAE), the action a (3 numbers) and the last reward r: 36 numbers. Its MDN uses K = 5. We will see why later.",
     "Let us go through an example. A car drives toward a fork: will it go left or right? First an RNN remembers the drive, then an MDN with K = 2 predicts where it ends up.",
-    "Part 2, a toy example to see how an RNN and an MDN work together: will the car go left or right at the fork? x is one number, the car's sideways position.",
+    "Part 2, a simple example to see how an RNN and an MDN work together: will the car go left or right at the fork? x is one number, the car's sideways position.",
     "t = 1: x₁ enters the cell with the empty memory h₀. Out comes a new memory h₁.",
     "t = 2: x₂ and h₁ make h₂. The memory now holds two steps of the drive.",
     "t = 3: x₃ and h₂ make h₃.",
@@ -809,7 +809,10 @@
       E('path',{d:'M492,28 L526,28','class':'wire','marker-end':'url(#arr)'},g);
     })();
     var p1=step<=INTRO;
-    $('hTitle').innerHTML=p1?'What is an <span class="c-m">MDN</span> <span class="c-sm">(Mixture Density Network)</span>?':'A toy example: <span class="c-r">RNN</span> + <span class="c-m">MDN</span> at a fork';
+    $('hTitle').innerHTML=p1?'What is an <span class="c-m">MDN</span> <span class="c-sm">(Mixture Density Network)</span>?':'A simple example: <span class="c-r">RNN</span> + <span class="c-m">MDN</span> at a fork';
+    var hideHead=inIntro&&step>=3;
+    $('hTitle').style.display=hideHead?'none':'';
+    $('hSub').style.display='none';
     $('hSub').innerHTML=p1?'A <b class="c-r">regular network</b> gives <b class="c-x">one answer</b>. An <b class="c-m">MDN</b> gives <b class="c-m">every likely answer</b>, and how likely each one is.':'Just to see how they work: will the car go <b class="c-r">left</b> or <b class="c-h">right</b>? So we choose <b class="c-m">K = 2</b>, one bump per road.';
     $('count').textContent= step===0?'Ready':(inIntro?'Part 1: What is an MDN? · '+step+' of '+INTRO:(step===DIV?'Part 2: an example':'Part 2: RNN + MDN at the fork · Step '+ms+' of '+MAIN));
     $('cue').textContent=cues[step];
